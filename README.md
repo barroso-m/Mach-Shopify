@@ -147,7 +147,7 @@ npx playwright install
 
 ### Paso 5: Login automático con 2FA (TOTP)
 
-Los tests ya no necesitan cookies guardadas a mano. Antes de correr, el proyecto `setup` (`tests/auth.setup.ts`):
+El login es automático, no hace falta loguearse a mano ni exportar cookies. Antes de correr, el proyecto `setup` (`tests/auth.setup.ts`):
 
 1. Reutiliza la sesión de `playwright/.auth/session.json` si sigue viva.
 2. Si venció, entra al admin de Shopify con email + contraseña y completa el código de 2FA generándolo con el **secret TOTP** (el mismo código que muestra la app autenticadora).
@@ -177,7 +177,7 @@ Correr solo el login (útil para probarlo o renovar la sesión):
 npm run auth:setup
 ```
 
-**Cloudflare:** Shopify a veces muestra "Verifying your connection..." antes del login, sobre todo en headless. El setup espera unos segundos y, si no pasa, falla con un mensaje claro. En ese caso correr una vez con el navegador visible (`npm run auth:setup -- --headed`); la sesión resultante se reutiliza en las corridas siguientes. Como último recurso sigue disponible el método manual: `npm run auth:save` y correr con `SKIP_AUTH_SETUP=1`.
+**Cloudflare:** Shopify a veces muestra "Verifying your connection..." antes del login, sobre todo en headless. El setup espera unos segundos y, si no pasa, falla con un mensaje claro. En ese caso correr una vez con el navegador visible (`npm run auth:setup -- --headed`); la sesión resultante se reutiliza en las corridas siguientes.
 
 **Seguridad:** el secret TOTP es el segundo factor completo. Va solo en el `.env` (que no se versiona) y en los secrets del CI; nunca en el repo, tickets ni capturas. Si se filtra, reconfigurar el 2FA de la cuenta y actualizar la variable. Si los códigos no coinciden con los del celular, revisar que el reloj de la máquina esté sincronizado (NTP).
 

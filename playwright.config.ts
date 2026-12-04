@@ -1,14 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 import path from 'path';
-import fs from 'fs';
 
 dotenv.config({
   path: path.resolve(__dirname, `.env`),
 });
 
 const STORAGE_STATE = path.resolve(__dirname, process.env.STORAGE_STATE_PATH || 'playwright/.auth/session.json');
-const AUTH_SETUP = process.env.SKIP_AUTH_SETUP ? [] : ['setup'];
+const AUTH_SETUP = ['setup'];
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -27,9 +26,8 @@ export default defineConfig({
   ],
   use: {
     // Sesión que genera el proyecto "setup" (tests/auth.setup.ts): login en Shopify con 2FA por TOTP
-    // y en el Panel Mach. Se reutiliza mientras siga viva. Con SKIP_AUTH_SETUP=1 se usa la sesión
-    // ya guardada (p. ej. la de `npm run auth:save`) sin pasar por el setup.
-    storageState: process.env.SKIP_AUTH_SETUP && !fs.existsSync(STORAGE_STATE) ? undefined : STORAGE_STATE,
+    // y en el Panel Mach. Se reutiliza mientras siga viva.
+    storageState: STORAGE_STATE,
     trace: 'on-first-retry',
     viewport: { width: 1920, height: 1080 }
   },

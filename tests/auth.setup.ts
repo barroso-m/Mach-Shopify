@@ -45,15 +45,15 @@ setup('login en Shopify (2FA con TOTP) y Panel Mach', async ({ page }) => {
       if (await shopifyLogin.estaEnVerificacionCloudflare()) {
         throw new Error(
           'Cloudflare pidió verificación en el login de Shopify y no se puede automatizar. ' +
-            'Correr una vez con navegador visible: `npm run auth:setup -- --headed` (y resolverla a mano si aparece), ' +
-            'o guardar la sesión con `npm run auth:save`.',
+            'Correr una vez con navegador visible: `npm run auth:setup -- --headed` (y resolverla a mano si aparece); ' +
+            'la sesión queda guardada para las corridas siguientes.',
         );
       }
     }
     if (!usuario || !password || !totpSecret) {
       throw new Error(
         'La sesión de Shopify venció y faltan COMMERCE_SHOPIFY_USERNAME, COMMERCE_SHOPIFY_PASSWORD o TOTP_SECRET_SHOPIFY en el .env ' +
-          'para loguearse solo. Completarlas (ver README) o guardar la sesión a mano con `npm run auth:save`.',
+          'para loguearse solo. Completarlas (ver README).',
       );
     }
     await setup.step('Login en Shopify con email, contraseña y código TOTP', async () => {
