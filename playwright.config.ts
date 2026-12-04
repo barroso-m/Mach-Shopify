@@ -1,13 +1,27 @@
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 import path from 'path';
-import fs from 'fs';
 
 dotenv.config({
   path: path.resolve(__dirname, `.env`),
 });
 
 const STORAGE_STATE = path.resolve(__dirname, process.env.STORAGE_STATE_PATH || 'playwright/.auth/session.json');
+const AUTH_SETUP = ['setup'];
+
+/**
+ * Navegador: Google Chrome con ventana visible (también en Docker, sobre la pantalla virtual xvfb).
+ * - HEADLESS=1 corre sin ventana.
+ * - PW_CHANNEL=chromium usa el Chromium de Playwright si no hay Google Chrome instalado.
+ * - PW_CHROMIUM_PATH apunta a un Chrome/Chromium ya instalado (tiene prioridad sobre PW_CHANNEL).
+ */
+const CHROME = {
+  ...devices['Desktop Chrome'],
+  channel: process.env.PW_CHROMIUM_PATH ? undefined : process.env.PW_CHANNEL || 'chrome',
+  headless: process.env.HEADLESS === '1',
+  viewport: { width: 1920, height: 1080 },
+  launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH || undefined },
+};
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -25,31 +39,35 @@ export default defineConfig({
     ['junit', { outputFile: 'results.xml' }]
   ],
   use: {
-    // Sesión guardada con `npm run auth:save` (cookies del admin de Shopify, la tienda y el Panel Mach).
-    // Evita el login, el doble factor y la verificación de Cloudflare en cada corrida.
-    storageState: fs.existsSync(STORAGE_STATE) ? STORAGE_STATE : undefined,
+    // Sesión que genera el proyecto "setup" (tests/auth.setup.ts): login en Shopify con 2FA por TOTP
+    // y en el Panel Mach. Se reutiliza mientras siga viva.
+    storageState: STORAGE_STATE,
     trace: 'on-first-retry',
     viewport: { width: 1920, height: 1080 }
   },
 
   projects: [
     {
+      name: 'setup',
+      testMatch: /auth\.setup\.ts/,
+      use: CHROME,
+    },
+
+    {
       name: 'chromium',
-      use: { 
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1920, height: 1080 },
-        // Opcional: usar un Chromium ya instalado (p. ej. en entornos sin `npx playwright install`).
-        launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH || undefined },
-      },
+      dependencies: AUTH_SETUP,
+      use: CHROME,
     },
     
     {
       name: 'firefox',
+      dependencies: AUTH_SETUP,
       use: { ...devices['Desktop Firefox'] },
     },
 
     {
       name: 'webkit',
+      dependencies: AUTH_SETUP,
       use: { ...devices['Desktop Safari'] },
     },
 

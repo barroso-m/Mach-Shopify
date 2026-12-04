@@ -19,6 +19,12 @@ jobs:
       run: npx playwright install --with-deps
     - name: Run Playwright tests
       run: npx playwright test
+      env:
+        # Login automático con 2FA (ver README, "Login automático con 2FA"). Cargar como secrets del repo.
+        COMMERCE_SHOPIFY_USERNAME: ${{ secrets.COMMERCE_SHOPIFY_USERNAME }}
+        COMMERCE_SHOPIFY_PASSWORD: ${{ secrets.COMMERCE_SHOPIFY_PASSWORD }}
+        TOTP_SECRET_SHOPIFY: ${{ secrets.TOTP_SECRET_SHOPIFY }}
+        COMMERCE_SHOPIFY_STORE_PASSWORD: ${{ secrets.COMMERCE_SHOPIFY_STORE_PASSWORD }}
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:

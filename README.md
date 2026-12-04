@@ -36,6 +36,7 @@ Automation.Web.Template/
 ├── 📄 README.md                          # Este archivo
 ├── 📄 package.json                       # Configuración de dependencias y scripts
 ├── 📄 playwright.config.ts               # Configuración de Playwright
+├── 📄 Dockerfile                         # Imagen para correr los tests en Docker (Chrome + xvfb)
 ├── 📄 .env                               # Variables de entorno (no versionado)
 ├── 📄 .gitignore                         # Archivos a ignorar en Git
 │
@@ -61,6 +62,7 @@ Automation.Web.Template/
 │
 ├── 📂 utils/                             # Utilidades compartidas
 │   ├── secureFill.ts                     # Función para rellenar campos sensibles
+│   ├── totp.ts                           # Generador de códigos 2FA (TOTP) a partir del secret
 │   └── zephyr-bulk-upload.js             # Integración con Zephyr (reportes)
 │
 ├── 📂 playwright-report/                 # Reportes HTML generados
@@ -144,21 +146,63 @@ X_USER_ID=67890
 npx playwright install
 ```
 
-### Paso 5: Guardar la sesión (login, doble factor y Cloudflare)
+### Paso 5: Login automático con 2FA (TOTP)
 
-El admin de Shopify pide doble factor y una verificación de Cloudflare que no se puede automatizar. Por eso los tests usan una sesión ya iniciada:
+El login es automático, no hace falta loguearse a mano ni exportar cookies. Antes de correr, el proyecto `setup` (`tests/auth.setup.ts`):
 
-```bash
-npm run auth:save
+1. Reutiliza la sesión de `playwright/.auth/session.json` si sigue viva.
+2. Si venció, entra al admin de Shopify con email + contraseña y completa el código de 2FA generándolo con el **secret TOTP** (el mismo código que muestra la app autenticadora).
+3. Pasa la contraseña de la tienda (si está configurada) e inicia sesión en el Panel Mach.
+4. Guarda la sesión para los tests.
+
+Variables necesarias en el `.env`:
+
+```env
+COMMERCE_SHOPIFY_USERNAME=qa@...
+COMMERCE_SHOPIFY_PASSWORD=...
+TOTP_SECRET_SHOPIFY=JBSWY3DPEHPK3PXP     # el "secret=" del QR del 2FA (o la URL otpauth:// completa)
+COMMERCE_SHOPIFY_STORE_PASSWORD=...      # opcional
 ```
 
-Se abre un navegador. En esa ventana:
-1. Iniciá sesión en el admin de Shopify (`mach-stage`) completando el doble factor.
-2. Abrí la tienda `https://mach-stage.myshopify.com` e ingresá la contraseña de la tienda.
-3. Abrí el Panel Mach staging (`https://pay-staging.somosmach.com`) e iniciá sesión.
-4. Cerrá la ventana: la sesión queda en `playwright/.auth/session.json`.
+**Cómo conseguir el secret** (una sola vez por cuenta, ver la guía interna "Guía para obtención de TOTP 2FA en automatizaciones"): al activar el 2FA en Shopify, antes de escanear el QR, tocar "¿No podés escanear el código?" y copiar la clave. Si el 2FA ya está en el celular: Google Authenticator permite exportarlo; Bitwarden/1Password/Aegis/2FAS lo muestran; con Microsoft Authenticator o Authy hay que reconfigurar el 2FA.
 
-Ese archivo **no se versiona** (equivale a tus credenciales). Cuando la sesión vence, se repite el paso.
+**Verificar el secret** comparando con la app del celular en el mismo momento (requiere Node >= 22.6):
+
+```bash
+npm run totp
+```
+
+Correr solo el login (útil para probarlo o renovar la sesión):
+
+```bash
+npm run auth:setup
+```
+
+**Cloudflare:** Shopify a veces muestra "Verifying your connection..." antes del login, sobre todo en headless. Por eso los tests corren en Google Chrome con ventana visible (ver abajo). Si igual aparece, el setup espera unos segundos y, si no pasa, falla con un mensaje claro; se puede resolver a mano en la ventana de Chrome y la sesión queda guardada para las corridas siguientes.
+
+**Seguridad:** el secret TOTP es el segundo factor completo. Va solo en el `.env` (que no se versiona) y en los secrets del CI; nunca en el repo, tickets ni capturas. Si se filtra, reconfigurar el 2FA de la cuenta y actualizar la variable. Si los códigos no coinciden con los del celular, revisar que el reloj de la máquina esté sincronizado (NTP).
+
+### Paso 6: Dónde corre — Chrome local o Docker
+
+**Local:** `npm test` abre **Google Chrome** con la ventana visible y corre los tests en Chrome. Tiene que estar instalado Google Chrome; si no, usar el Chromium de Playwright con `PW_CHANNEL=chromium` en el `.env`. Con `HEADLESS=1` corre sin ventana (más propenso a que Cloudflare frene el login). Para correr también Firefox y WebKit: `npm run test:all-browsers`.
+
+**Docker:** la imagen (`Dockerfile`) trae Google Chrome y lo corre con ventana sobre una pantalla virtual (xvfb), así que se comporta igual que el local. Las variables se pasan desde el `.env` (no se copia a la imagen) y la sesión y el reporte quedan en carpetas de tu máquina:
+
+```bash
+npm run docker:build
+```
+
+```bash
+npm run docker:test
+```
+
+Los argumentos extra van a `playwright test`, por ejemplo para correr un solo spec:
+
+```bash
+docker run --rm --env-file .env -v "$PWD/playwright/.auth:/app/playwright/.auth" -v "$PWD/playwright-report:/app/playwright-report" mach-shopify-qa tests/specs/E2E/E2E_03_MA02PagoAprobadoCompletarDesdeElPanelMach.spec.ts
+```
+
+La imagen se construye con `npm ci`, que baja paquetes del registry interno `npm-registry.conexa.ai` (está en el `package-lock.json`): hay que construirla desde una red que llegue a ese registry. La versión de la imagen base (`v1.58.0`) tiene que coincidir con `@playwright/test` del `package-lock.json`; si se actualiza Playwright, actualizar también el `FROM` del `Dockerfile`.
 
 ---
 
