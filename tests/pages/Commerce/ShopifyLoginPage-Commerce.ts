@@ -1,47 +1,94 @@
 import { Page, Locator } from '@playwright/test';
+import { secureFill } from '../../../utils/secureFill';
+import { generarTotpConMargen } from '../../../utils/totp';
 
 /**
- * Page object de ShopifyLogin (Commerce).
+ * Page object del login del admin de Shopify (accounts.shopify.com).
  *
- * Generado por Nexus QA. Los locators estan como PLACEHOLDER: hay que
- * completarlos con DevTools contra la aplicacion real. Todo lo demas —la
- * estructura, los metodos y su firma— ya esta resuelto.
+ * El flujo tiene tres pantallas: email -> contraseña -> código de 2FA (app autenticadora).
+ * El código de 2FA se genera con el secret TOTP del .env (ver utils/totp.ts y el README).
+ *
+ * Prioridad: data-test -> test-id -> id -> getByRole -> name
+ * - accounts.shopify.com no expone data-test ni test-id.
+ * - Se usa el atributo name de los inputs del form de Rails (account[email], etc.), que es
+ *   estable entre idiomas; el id (#account_email...) queda como alternativa con .or().
  */
 export class ShopifyLoginPage {
   readonly page: Page;
 
-  /** Campo de usuario/email del login del admin de Shopify */
+  /** Campo de email */
   readonly usernameInput: Locator;
-  /** Campo de contraseña del login del admin de Shopify */
+  /** Campo de contraseña */
   readonly passwordInput: Locator;
-  /** Botón para iniciar sesión en el admin de Shopify */
+  /** Campo del código de la app autenticadora (2FA) */
+  readonly totpInput: Locator;
+  /** Botón de envío del paso actual ("Continuar con correo electrónico", "Iniciar sesión", "Verificar"...) */
   readonly loginButton: Locator;
+  /** Pantalla de verificación de Cloudflare ("Verifying your connection...") */
+  readonly cloudflareChallenge: Locator;
 
   constructor(page: Page) {
     this.page = page;
 
-    // TODO(locator): Campo de usuario/email del login del admin de Shopify
-    this.usernameInput = page.locator('[data-nexus-qa-completar-este-locator]');
-    // TODO(locator): Campo de contraseña del login del admin de Shopify
-    this.passwordInput = page.locator('[data-nexus-qa-completar-este-locator]');
-    // TODO(locator): Botón para iniciar sesión en el admin de Shopify
-    this.loginButton = page.locator('[data-nexus-qa-completar-este-locator]');
+    this.usernameInput = page.locator('input[name="account[email]"]').or(page.locator('#account_email'));
+    this.passwordInput = page.locator('input[name="account[password]"]').or(page.locator('#account_password'));
+    this.totpInput = page.locator('input[name="account[tfa_code]"]').or(page.locator('#account_tfa_code'));
+    // Cada paso es un form con un único submit visible.
+    this.loginButton = page.locator('form button[type="submit"]:visible').first();
+    this.cloudflareChallenge = page.locator('#challenge-form, #challenge-stage, iframe[src*="challenges.cloudflare.com"]');
   }
 
   async goto() {
     await this.page.goto(process.env.COMMERCE_SHOPIFY_LOGIN_URL || '');
-    await this.loginButton.waitFor({ state: 'visible' });
+    await this.usernameInput.waitFor({ state: 'visible' });
   }
 
   async fillUsername(usuario: string) {
     await this.usernameInput.fill(usuario);
+    // El email y la contraseña están en pantallas distintas: se avanza al paso siguiente.
+    await this.loginButton.click();
   }
 
   async fillPassword(password: string) {
-    await this.passwordInput.fill(password);
+    await this.passwordInput.waitFor({ state: 'visible' });
+    await secureFill(this.passwordInput, password);
   }
 
   async clickLogin() {
     await this.loginButton.click();
+  }
+
+  /** Completa la pantalla de 2FA con el código generado a partir del secret TOTP. */
+  async fillTotp(totpSecret: string) {
+    await this.totpInput.waitFor({ state: 'visible' });
+    const codigo = await generarTotpConMargen(totpSecret);
+    await secureFill(this.totpInput, codigo);
+    await this.loginButton.click();
+  }
+
+  /**
+   * Login completo. Si la cuenta tiene 2FA y se pasa el secret, completa el código solo.
+   * Termina cuando se sale de accounts.shopify.com (admin cargado).
+   */
+  async login(usuario: string, password: string, totpSecret?: string) {
+    await this.fillUsername(usuario);
+    await this.fillPassword(password);
+    await this.clickLogin();
+
+    const siguiente = await Promise.race([
+      this.totpInput.waitFor({ state: 'visible', timeout: 30_000 }).then(() => '2fa' as const),
+      this.page.waitForURL((u) => u.hostname === 'admin.shopify.com', { timeout: 30_000 }).then(() => 'admin' as const),
+    ]);
+    if (siguiente === '2fa') {
+      if (!totpSecret) throw new Error('Shopify pidió el código de 2FA pero no hay secret TOTP configurado en el .env.');
+      await this.fillTotp(totpSecret);
+      await this.page.waitForURL((u) => u.hostname === 'admin.shopify.com', { timeout: 60_000 });
+    }
+  }
+
+  /** true si Cloudflare frenó la navegación con su verificación. */
+  async estaEnVerificacionCloudflare(): Promise<boolean> {
+    if (await this.cloudflareChallenge.count()) return true;
+    return /verifying your connection|just a moment|verificando/i.test(await this.page.title());
   }
 }

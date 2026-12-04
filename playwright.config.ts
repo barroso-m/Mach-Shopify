@@ -8,6 +8,7 @@ dotenv.config({
 });
 
 const STORAGE_STATE = path.resolve(__dirname, process.env.STORAGE_STATE_PATH || 'playwright/.auth/session.json');
+const AUTH_SETUP = process.env.SKIP_AUTH_SETUP ? [] : ['setup'];
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -25,16 +26,27 @@ export default defineConfig({
     ['junit', { outputFile: 'results.xml' }]
   ],
   use: {
-    // Sesión guardada con `npm run auth:save` (cookies del admin de Shopify, la tienda y el Panel Mach).
-    // Evita el login, el doble factor y la verificación de Cloudflare en cada corrida.
-    storageState: fs.existsSync(STORAGE_STATE) ? STORAGE_STATE : undefined,
+    // Sesión que genera el proyecto "setup" (tests/auth.setup.ts): login en Shopify con 2FA por TOTP
+    // y en el Panel Mach. Se reutiliza mientras siga viva. Con SKIP_AUTH_SETUP=1 se usa la sesión
+    // ya guardada (p. ej. la de `npm run auth:save`) sin pasar por el setup.
+    storageState: process.env.SKIP_AUTH_SETUP && !fs.existsSync(STORAGE_STATE) ? undefined : STORAGE_STATE,
     trace: 'on-first-retry',
     viewport: { width: 1920, height: 1080 }
   },
 
   projects: [
     {
+      name: 'setup',
+      testMatch: /auth\.setup\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH || undefined },
+      },
+    },
+
+    {
       name: 'chromium',
+      dependencies: AUTH_SETUP,
       use: { 
         ...devices['Desktop Chrome'],
         viewport: { width: 1920, height: 1080 },
@@ -45,11 +57,13 @@ export default defineConfig({
     
     {
       name: 'firefox',
+      dependencies: AUTH_SETUP,
       use: { ...devices['Desktop Firefox'] },
     },
 
     {
       name: 'webkit',
+      dependencies: AUTH_SETUP,
       use: { ...devices['Desktop Safari'] },
     },
 
