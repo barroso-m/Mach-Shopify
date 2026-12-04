@@ -12,6 +12,9 @@ import { generarTotpConMargen } from '../../../utils/totp';
  * - accounts.shopify.com no expone data-test ni test-id.
  * - Se usa el atributo name de los inputs del form de Rails (account[email], etc.), que es
  *   estable entre idiomas; el id (#account_email...) queda como alternativa con .or().
+ * - Verificados contra accounts.shopify.com (dic 2026): form#account_lookup con input
+ *   name=account[email], input name=account[password] (oculto, para autocompletado) y
+ *   button[name=commit] "Continue with email". El campo del código 2FA todavía no se pudo ver.
  */
 export class ShopifyLoginPage {
   readonly page: Page;
@@ -46,7 +49,17 @@ export class ShopifyLoginPage {
   async fillUsername(usuario: string) {
     await this.usernameInput.fill(usuario);
     // El email y la contraseña están en pantallas distintas: se avanza al paso siguiente.
+    // Ojo: la pantalla de email (/lookup) también tiene un input de contraseña para el autocompletado
+    // del navegador, así que hay que esperar a salir de /lookup antes de completar la contraseña.
     await this.loginButton.click();
+    await this.page
+      .waitForURL((u) => !u.pathname.startsWith('/lookup'), { timeout: 90_000 })
+      .catch(() => {
+        throw new Error(
+          'Shopify no avanzó del paso del email (/lookup). Suele ser su verificación anti-bots (hCaptcha): ' +
+            'si aparece en la ventana de Chrome, resolverla a mano dentro de los 90 segundos.',
+        );
+      });
   }
 
   async fillPassword(password: string) {
