@@ -36,6 +36,7 @@ Automation.Web.Template/
 ├── 📄 README.md                          # Este archivo
 ├── 📄 package.json                       # Configuración de dependencias y scripts
 ├── 📄 playwright.config.ts               # Configuración de Playwright
+├── 📄 Dockerfile                         # Imagen para correr los tests en Docker (Chrome + xvfb)
 ├── 📄 .env                               # Variables de entorno (no versionado)
 ├── 📄 .gitignore                         # Archivos a ignorar en Git
 │
@@ -177,9 +178,31 @@ Correr solo el login (útil para probarlo o renovar la sesión):
 npm run auth:setup
 ```
 
-**Cloudflare:** Shopify a veces muestra "Verifying your connection..." antes del login, sobre todo en headless. El setup espera unos segundos y, si no pasa, falla con un mensaje claro. En ese caso correr una vez con el navegador visible (`npm run auth:setup -- --headed`); la sesión resultante se reutiliza en las corridas siguientes.
+**Cloudflare:** Shopify a veces muestra "Verifying your connection..." antes del login, sobre todo en headless. Por eso los tests corren en Google Chrome con ventana visible (ver abajo). Si igual aparece, el setup espera unos segundos y, si no pasa, falla con un mensaje claro; se puede resolver a mano en la ventana de Chrome y la sesión queda guardada para las corridas siguientes.
 
 **Seguridad:** el secret TOTP es el segundo factor completo. Va solo en el `.env` (que no se versiona) y en los secrets del CI; nunca en el repo, tickets ni capturas. Si se filtra, reconfigurar el 2FA de la cuenta y actualizar la variable. Si los códigos no coinciden con los del celular, revisar que el reloj de la máquina esté sincronizado (NTP).
+
+### Paso 6: Dónde corre — Chrome local o Docker
+
+**Local:** `npm test` abre **Google Chrome** con la ventana visible y corre los tests en Chrome. Tiene que estar instalado Google Chrome; si no, usar el Chromium de Playwright con `PW_CHANNEL=chromium` en el `.env`. Con `HEADLESS=1` corre sin ventana (más propenso a que Cloudflare frene el login). Para correr también Firefox y WebKit: `npm run test:all-browsers`.
+
+**Docker:** la imagen (`Dockerfile`) trae Google Chrome y lo corre con ventana sobre una pantalla virtual (xvfb), así que se comporta igual que el local. Las variables se pasan desde el `.env` (no se copia a la imagen) y la sesión y el reporte quedan en carpetas de tu máquina:
+
+```bash
+npm run docker:build
+```
+
+```bash
+npm run docker:test
+```
+
+Los argumentos extra van a `playwright test`, por ejemplo para correr un solo spec:
+
+```bash
+docker run --rm --env-file .env -v "$PWD/playwright/.auth:/app/playwright/.auth" -v "$PWD/playwright-report:/app/playwright-report" mach-shopify-qa tests/specs/E2E/E2E_03_MA02PagoAprobadoCompletarDesdeElPanelMach.spec.ts
+```
+
+La imagen se construye con `npm ci`, que baja paquetes del registry interno `npm-registry.conexa.ai` (está en el `package-lock.json`): hay que construirla desde una red que llegue a ese registry. La versión de la imagen base (`v1.58.0`) tiene que coincidir con `@playwright/test` del `package-lock.json`; si se actualiza Playwright, actualizar también el `FROM` del `Dockerfile`.
 
 ---
 

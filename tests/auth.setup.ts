@@ -45,8 +45,8 @@ setup('login en Shopify (2FA con TOTP) y Panel Mach', async ({ page }) => {
       if (await shopifyLogin.estaEnVerificacionCloudflare()) {
         throw new Error(
           'Cloudflare pidió verificación en el login de Shopify y no se puede automatizar. ' +
-            'Correr una vez con navegador visible: `npm run auth:setup -- --headed` (y resolverla a mano si aparece); ' +
-            'la sesión queda guardada para las corridas siguientes.',
+            'Correr con la ventana de Chrome visible (sin HEADLESS=1) y resolverla a mano si aparece: ' +
+            '`npm run auth:setup`. La sesión queda guardada para las corridas siguientes.',
         );
       }
     }

@@ -10,6 +10,20 @@ const STORAGE_STATE = path.resolve(__dirname, process.env.STORAGE_STATE_PATH || 
 const AUTH_SETUP = ['setup'];
 
 /**
+ * Navegador: Google Chrome con ventana visible (también en Docker, sobre la pantalla virtual xvfb).
+ * - HEADLESS=1 corre sin ventana.
+ * - PW_CHANNEL=chromium usa el Chromium de Playwright si no hay Google Chrome instalado.
+ * - PW_CHROMIUM_PATH apunta a un Chrome/Chromium ya instalado (tiene prioridad sobre PW_CHANNEL).
+ */
+const CHROME = {
+  ...devices['Desktop Chrome'],
+  channel: process.env.PW_CHROMIUM_PATH ? undefined : process.env.PW_CHANNEL || 'chrome',
+  headless: process.env.HEADLESS === '1',
+  viewport: { width: 1920, height: 1080 },
+  launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH || undefined },
+};
+
+/**
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
@@ -36,21 +50,13 @@ export default defineConfig({
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
-      use: {
-        ...devices['Desktop Chrome'],
-        launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH || undefined },
-      },
+      use: CHROME,
     },
 
     {
       name: 'chromium',
       dependencies: AUTH_SETUP,
-      use: { 
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1920, height: 1080 },
-        // Opcional: usar un Chromium ya instalado (p. ej. en entornos sin `npx playwright install`).
-        launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH || undefined },
-      },
+      use: CHROME,
     },
     
     {

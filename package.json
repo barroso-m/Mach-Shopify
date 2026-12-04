@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "playwright test",
+    "test": "playwright test --project=chromium",
+    "test:all-browsers": "playwright test",
     "test:debug": "playwright test --debug",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
@@ -11,6 +12,8 @@
     "test:chrome": "playwright test --project=chromium",
     "test:login": "playwright test tests/specs/E2E/E2E_Login.spec.ts --project=chromium",
     "auth:setup": "playwright test --project=setup",
+    "docker:build": "docker build -t mach-shopify-qa .",
+    "docker:test": "docker run --rm --env-file .env -v \"$PWD/playwright/.auth:/app/playwright/.auth\" -v \"$PWD/playwright-report:/app/playwright-report\" mach-shopify-qa",
     "totp": "node --experimental-strip-types --no-warnings utils/totp-cli.ts"
   },
   "keywords": [],
