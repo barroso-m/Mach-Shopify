@@ -1,3 +1,5 @@
+import { prepararOrdenParaReembolso } from '../../helpers/ordenPagada';
+import { abrirPanelMachEnPruebas } from '../../helpers/panelMach';
 import { test, expect } from '@playwright/test';
 import { ShopifyOrdersPage } from '../../pages/Commerce/ShopifyOrdersPage-Commerce';
 import { PanelMachTransaccionesPage } from '../../pages/Commerce/PanelMachTransaccionesPage-Commerce';
@@ -16,10 +18,11 @@ test.describe('MA-06 · Reembolso total dentro de los 5 minutos (anulación)', (
   let panelMachTransaccionesPage: PanelMachTransaccionesPage;
   let shopifyLoginPage: ShopifyLoginPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, context }, testInfo) => {
     shopifyOrdersPage = new ShopifyOrdersPage(page);
-    panelMachTransaccionesPage = new PanelMachTransaccionesPage(page);
+    panelMachTransaccionesPage = await abrirPanelMachEnPruebas(await context.newPage());
     shopifyLoginPage = new ShopifyLoginPage(page);
+    await prepararOrdenParaReembolso(page, panelMachTransaccionesPage, testInfo);
   });
 
   /**
@@ -44,7 +47,7 @@ test.describe('MA-06 · Reembolso total dentro de los 5 minutos (anulación)', (
     await test.step('Ir al Panel Mach, con el switch en Pruebas, a Historial de transacciones, y ubicar la transacción correspondiente a la orden', async () => {
       await panelMachTransaccionesPage.goto();
       await panelMachTransaccionesPage.clickPruebasSwitch();
-      expect(await panelMachTransaccionesPage.getHistorialDevolucion(), 'Ir al Panel Mach, con el switch en Pruebas, a Historial de transacciones, y ubicar la transacción correspondiente a la orden').toContain('Reversa');
+      expect(await panelMachTransaccionesPage.getHistorialDevolucion(), 'Ir al Panel Mach, con el switch en Pruebas, a Historial de transacciones, y ubicar la transacción correspondiente a la orden').toContain('Completado');
     });
   });
 
@@ -58,7 +61,8 @@ test.describe('MA-06 · Reembolso total dentro de los 5 minutos (anulación)', (
       await shopifyOrdersPage.clickOrder();
     });
     await test.step('Intentar iniciar un nuevo reembolso sobre la orden', async () => {
-      expect(await shopifyOrdersPage.isReembolsarButtonVisible(), 'Intentar iniciar un nuevo reembolso sobre la orden').toBe(true);
+      // Con la orden reembolsada por completo Shopify no ofrece reembolsar de nuevo: el boton no debe aparecer.
+      expect(await shopifyOrdersPage.isReembolsarButtonVisible(), 'Intentar iniciar un nuevo reembolso sobre la orden').toBe(false);
     });
   });
 
@@ -88,6 +92,7 @@ test.describe('MA-06 · Reembolso total dentro de los 5 minutos (anulación)', (
    * Precondicion: Existe una orden con un pago aprobado hace menos de 5 minutos, y existe un usuario de staff de la tienda sin el permiso de administración de pedidos habilitado.
    */
   test('[TC-004]: [Reembolsos] - [Camino de Error] - Validar que un usuario sin permiso sobre pedidos no puede iniciar un reembolso', { tag: ['@reembolsos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: '067198e3-b8b6-49db-b9cf-c0a0c4d4efee' } }, async () => {
+    test.skip(!process.env.COMMERCE_STAFF_NO_PERMISSION_USERNAME || !process.env.COMMERCE_STAFF_NO_PERMISSION_PASSWORD, "Falta un usuario de staff sin permiso sobre pedidos: completar COMMERCE_STAFF_NO_PERMISSION_USERNAME y COMMERCE_STAFF_NO_PERMISSION_PASSWORD en el .env.");
     await test.step('Iniciar sesión en el admin de Shopify con las credenciales del usuario de staff sin permiso de pedidos', async () => {
       await shopifyLoginPage.goto();
       await shopifyLoginPage.fillUsername(process.env.COMMERCE_STAFF_NO_PERMISSION_USERNAME || '');

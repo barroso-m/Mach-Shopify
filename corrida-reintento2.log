@@ -1,0 +1,24 @@
+
+===== Corrida: 3 tests =====
+
+[17:17:55] ▶ CORRIENDO (1/3) SETUP - la sesión de Shopify está viva
+[17:18:00] ✔ PASS (0.1 min) SETUP - la sesión de Shopify está viva
+          acumulado: 1 pass | 0 fail | 0 skip | 2 pendientes
+
+[17:18:04] ▶ CORRIENDO (2/3) E09-TC-002 - [Reembolsos] - [Camino Alterno] - Validar reembolsos parciales sucesivos hasta alcanzar el monto total
+[18:02:29] ✘ FAIL (44.4 min) E09-TC-002 - [Reembolsos] - [Camino Alterno] - Validar reembolsos parciales sucesivos hasta alcanzar el monto total
+      error: Test timeout of 900000ms exceeded while running "beforeEach" hook.
+          acumulado: 1 pass | 1 fail | 0 skip | 1 pendientes
+
+[18:04:25] ▶ CORRIENDO (3/3) E10-TC-002 - [Reembolsos] - [Camino Alterno] - Validar reintento del mismo reembolso parcial dentro de los 5 minutos
+[18:04:58] ✘ FAIL (0.5 min) E10-TC-002 - [Reembolsos] - [Camino Alterno] - Validar reintento del mismo reembolso parcial dentro de los 5 minutos
+      error: Error: locator.click: Target page, context or browser has been closed | Call log: |   - waiting for getByRole('button', { name: /^Pay now/ }) |     - locator resolved to <button type="submit" aria-busy="false" aria-live="polite" id="checkout-pay-button" aria-label="Pay now↵$1,131" data-event-name="pay_button_inline" class="_1m2hr9gj _1m2hr9gi _1fragem137 _1fragemws _1fragemyi _1fragem12c _1fragem12w _1fragem12y _1fragem12m _1fragemyp _1m2hr9g1k _1m2hr9g1i _1fragemye _1m2hr9g1b _1m2hr9g17 _1frage
+          acumulado: 1 pass | 2 fail | 0 skip | 0 pendientes
+
+===== Resumen =====
+PASS: 1 | FAIL: 2 | SKIP: 0 | estado: failed
+
+Fallaron:
+  E09-TC-002: Test timeout of 900000ms exceeded while running "beforeEach" hook.
+  E10-TC-002: Error: locator.click: Target page, context or browser has been closed | Call log: |   - waiting for getByRole('button', { name: /^Pay now/ }) |     - locator resolved to <button type="submit" aria-busy="false" aria-live="polite" id="checkout-pay-button" aria-label="Pay now↵$1,131" data-event-name="pay_button_inline" class="_1m2hr9gj _1m2hr9gi _1fragem137 _1fragemws _1fragemyi _1fragem12c _1fragem12w _1fragem12y _1fragem12m _1fragemyp _1m2hr9g1k _1m2hr9g1i _1fragemye _1m2hr9g1b _1m2hr9g17 _1frage
+

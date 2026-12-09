@@ -36,6 +36,7 @@ test.describe('MA-10 · Desinstalar y reinstalar la app', () => {
    * Precondicion: La tienda de staging tiene la app Mach instalada y conectada (onboarding completo, medio de pago Mach activo con Modo de prueba encendido).
    */
   test('[TC-001]: [Onboarding y desinstalación] - [Camino Feliz] - Desinstalar y reinstalar la app completando el onboarding correctamente', { tag: ['@onboardingydesinstalacion', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'd27995a0-3592-447a-9bc8-931736da1b95' } }, async () => {
+    test.skip(process.env.MACH_ONBOARDING_OK !== '1', "Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.");
     await test.step('En el admin de Shopify ir a "Apps", seleccionar la app de Mach y tocar "Desinstalar", confirmando la acción.', async () => {
       await shopifyAppsPage.goto();
       await shopifyAppsPage.clickMachApp();
@@ -79,6 +80,7 @@ test.describe('MA-10 · Desinstalar y reinstalar la app', () => {
    * Precondicion: La app de Mach fue desinstalada de la tienda y todavía no se reinstaló.
    */
   test('[TC-002]: [Onboarding y desinstalación] - [Camino de Error] - Intentar pagar con Mach mientras la tienda sigue desconectada tras la desinstalación', { tag: ['@onboardingydesinstalacion', '@E2E'], annotation: { type: 'nexus-qa-caso', description: '2a41e3b4-8a2e-4a9b-b486-243dd89ed33e' } }, async () => {
+    test.skip(process.env.MACH_ONBOARDING_OK !== '1', "Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija. (el caso parte de la tienda desinstalada)");
     await test.step('Abrir el checkout de la tienda de compras con un producto en el carrito.', async () => {
       await shopifyCheckoutPage.goto();
     });
@@ -94,6 +96,7 @@ test.describe('MA-10 · Desinstalar y reinstalar la app', () => {
    * Precondicion: La tienda tiene la app Mach instalada y conectada, y existe un usuario de staff con acceso al admin de Shopify pero sin permiso para administrar aplicaciones.
    */
   test('[TC-003]: [Onboarding y desinstalación] - [Camino de Error] - Usuario sin permisos de administrador intenta desinstalar la app Mach', { tag: ['@onboardingydesinstalacion', '@E2E'], annotation: { type: 'nexus-qa-caso', description: '58e6271f-4ec9-448e-a640-f1896b983eb6' } }, async () => {
+    test.skip(!process.env.COMMERCE_STAFF_LIMITED_USERNAME || !process.env.COMMERCE_STAFF_LIMITED_PASSWORD, "Falta un usuario de staff sin permisos de administrador: completar COMMERCE_STAFF_LIMITED_USERNAME y COMMERCE_STAFF_LIMITED_PASSWORD en el .env.");
     await test.step('Iniciar sesión en el admin de Shopify con las credenciales de un usuario de staff sin permiso de gestión de aplicaciones.', async () => {
       await shopifyLoginPage.goto();
       await shopifyLoginPage.fillUsername(process.env.COMMERCE_STAFF_LIMITED_USERNAME || '');

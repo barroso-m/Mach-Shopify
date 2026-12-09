@@ -1,3 +1,4 @@
+import { abrirPanelMachEnPruebas } from '../../helpers/panelMach';
 import { test, expect } from '@playwright/test';
 import { ShopifyCheckoutPage } from '../../pages/Commerce/ShopifyCheckoutPage-Commerce';
 import { MachHostedCheckoutPage } from '../../pages/Commerce/MachHostedCheckoutPage-Commerce';
@@ -16,10 +17,10 @@ test.describe('MA-03 · Pago fallido (fallar desde el Panel Mach)', () => {
   let machHostedCheckoutPage: MachHostedCheckoutPage;
   let panelMachTransaccionesPage: PanelMachTransaccionesPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, context }) => {
     shopifyCheckoutPage = new ShopifyCheckoutPage(page);
     machHostedCheckoutPage = new MachHostedCheckoutPage(page);
-    panelMachTransaccionesPage = new PanelMachTransaccionesPage(page);
+    panelMachTransaccionesPage = await abrirPanelMachEnPruebas(await context.newPage());
   });
 
   /**
@@ -76,16 +77,23 @@ test.describe('MA-03 · Pago fallido (fallar desde el Panel Mach)', () => {
    * Objetivo: Verificar que si hay mas de una transaccion pendiente en el Panel Mach, el boton "Fallar pagos pendientes" falla a todas por igual, mezclando los resultados de distintas compras.
    * Precondicion: Webhooks de Mach existentes en modo Pruebas y Productivo; tienda conectada; medio de pago Mach activo con Modo de prueba encendido; posibilidad de generar al menos dos pagos pendientes simultaneos en el Panel Mach.
    */
-  test('[TC-003]: [Pagos] - [Camino de Error] - Validar que "Fallar pagos pendientes" afecta a todas las transacciones pendientes a la vez', { tag: ['@pagos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: '43046aa7-a0ab-41a7-8840-5ee50da08acd' } }, async () => {
+  test('[TC-003]: [Pagos] - [Camino de Error] - Validar que "Fallar pagos pendientes" afecta a todas las transacciones pendientes a la vez', { tag: ['@pagos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: '43046aa7-a0ab-41a7-8840-5ee50da08acd' } }, async ({ browser }) => {
     await test.step('Iniciar un primer pago eligiendo Mach en el checkout de Shopify y dejarlo sin resolver', async () => {
       await shopifyCheckoutPage.clickMachPaymentOption();
       await shopifyCheckoutPage.clickPayNow();
       expect(await machHostedCheckoutPage.isPaymentPageVisible(), 'Iniciar un primer pago eligiendo Mach en el checkout de Shopify y dejarlo sin resolver').toBe(true);
     });
     await test.step('En otra sesion, iniciar un segundo pago eligiendo Mach y dejarlo tambien sin resolver', async () => {
-      await shopifyCheckoutPage.clickMachPaymentOption();
-      await shopifyCheckoutPage.clickPayNow();
-      expect(await machHostedCheckoutPage.isPaymentPageVisible(), 'En otra sesion, iniciar un segundo pago eligiendo Mach y dejarlo tambien sin resolver').toBe(true);
+      // Shopify reutiliza el checkout del carrito que ya tiene un pago en curso: el segundo pago sale de otra sesion.
+      const otraSesion = await browser.newContext();
+      const otraPagina = await otraSesion.newPage();
+      const otroCheckout = new ShopifyCheckoutPage(otraPagina);
+      await otroCheckout.clickMachPaymentOption();
+      await otroCheckout.clickPayNow();
+      expect(await new MachHostedCheckoutPage(otraPagina).isPaymentPageVisible(), 'En otra sesion, iniciar un segundo pago eligiendo Mach y dejarlo tambien sin resolver').toBe(true);
+      await panelMachTransaccionesPage.goto();
+      await panelMachTransaccionesPage.clickActualizar();
+      expect(await panelMachTransaccionesPage.isTransaccionVisible(), 'En otra sesion, iniciar un segundo pago eligiendo Mach y dejarlo tambien sin resolver').toBe(true);
     });
     await test.step('En el Panel Mach, tocar Fallar pagos pendientes', async () => {
       await panelMachTransaccionesPage.clickFallarPagosPendientes();

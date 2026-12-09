@@ -1,3 +1,5 @@
+import { prepararOrdenParaReembolso } from '../../helpers/ordenPagada';
+import { abrirPanelMachEnPruebas } from '../../helpers/panelMach';
 import { test, expect } from '@playwright/test';
 import { ShopifyOrdersPage } from '../../pages/Commerce/ShopifyOrdersPage-Commerce';
 import { PanelMachTransaccionesPage } from '../../pages/Commerce/PanelMachTransaccionesPage-Commerce';
@@ -14,9 +16,10 @@ test.describe('MA-09 · Reembolso parcial dentro de los 5 minutos (verificación
   let shopifyOrdersPage: ShopifyOrdersPage;
   let panelMachTransaccionesPage: PanelMachTransaccionesPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, context }, testInfo) => {
     shopifyOrdersPage = new ShopifyOrdersPage(page);
-    panelMachTransaccionesPage = new PanelMachTransaccionesPage(page);
+    panelMachTransaccionesPage = await abrirPanelMachEnPruebas(await context.newPage());
+    await prepararOrdenParaReembolso(page, panelMachTransaccionesPage, testInfo);
   });
 
   /**
@@ -39,7 +42,7 @@ test.describe('MA-09 · Reembolso parcial dentro de los 5 minutos (verificación
       await panelMachTransaccionesPage.goto();
       await panelMachTransaccionesPage.clickPruebasSwitch();
       await panelMachTransaccionesPage.getHistorialDevolucion();
-      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Verificar de inmediato el estado de la orden en Shopify y el estado de la transacción en el Panel Mach').toContain('Reembolsado parcialmente');
+      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Verificar de inmediato el estado de la orden en Shopify y el estado de la transacción en el Panel Mach').toContain('Parcialmente reembolsado');
     });
   });
 
@@ -48,6 +51,13 @@ test.describe('MA-09 · Reembolso parcial dentro de los 5 minutos (verificación
    * Precondicion: Existe una orden aprobada hace menos de 5 minutos sobre la que ya se disparo un reembolso parcial (exitoso o fallido) desde Shopify.
    */
   test('[TC-002]: [Reembolsos] - [Camino Alterno] - Validar reintento del mismo reembolso parcial dentro de los 5 minutos', { tag: ['@reembolsos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'fb0f7239-c440-4330-9b1a-8e2f1f78c6a2' } }, async () => {
+    await test.step('Precondición: disparar un primer reembolso parcial sobre la orden', async () => {
+      await shopifyOrdersPage.goto();
+      await shopifyOrdersPage.clickOrder();
+      await shopifyOrdersPage.clickReembolsar();
+      await shopifyOrdersPage.fillMontoReembolso(process.env.PARTIAL_REFUND_AMOUNT || '');
+      await shopifyOrdersPage.clickConfirmarReembolso();
+    });
     await test.step('Sobre la misma orden, intentar reembolsar nuevamente por el mismo monto', async () => {
       await shopifyOrdersPage.clickReembolsar();
       await shopifyOrdersPage.fillMontoReembolso(process.env.PARTIAL_REFUND_AMOUNT || '');
@@ -58,7 +68,7 @@ test.describe('MA-09 · Reembolso parcial dentro de los 5 minutos (verificación
     await test.step('Revisar el estado final de la orden en Shopify y la transacción en el Panel Mach', async () => {
       await panelMachTransaccionesPage.goto();
       await panelMachTransaccionesPage.clickPruebasSwitch();
-      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Revisar el estado final de la orden en Shopify y la transacción en el Panel Mach').toContain('Reembolsado parcialmente');
+      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Revisar el estado final de la orden en Shopify y la transacción en el Panel Mach').toContain('Parcialmente reembolsado');
     });
   });
 

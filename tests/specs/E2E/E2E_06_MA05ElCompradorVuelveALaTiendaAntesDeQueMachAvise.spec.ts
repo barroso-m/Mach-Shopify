@@ -1,3 +1,4 @@
+import { abrirPanelMachEnPruebas } from '../../helpers/panelMach';
 import { test, expect } from '@playwright/test';
 import { ShopifyCheckoutPage } from '../../pages/Commerce/ShopifyCheckoutPage-Commerce';
 import { MachHostedCheckoutPage } from '../../pages/Commerce/MachHostedCheckoutPage-Commerce';
@@ -18,10 +19,10 @@ test.describe('MA-05 · El comprador vuelve a la tienda antes de que Mach avise'
   let panelMachTransaccionesPage: PanelMachTransaccionesPage;
   let shopifyOrdersPage: ShopifyOrdersPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, context }) => {
     shopifyCheckoutPage = new ShopifyCheckoutPage(page);
     machHostedCheckoutPage = new MachHostedCheckoutPage(page);
-    panelMachTransaccionesPage = new PanelMachTransaccionesPage(page);
+    panelMachTransaccionesPage = await abrirPanelMachEnPruebas(await context.newPage());
     shopifyOrdersPage = new ShopifyOrdersPage(page);
   });
 
@@ -61,6 +62,10 @@ test.describe('MA-05 · El comprador vuelve a la tienda antes de que Mach avise'
    * Precondicion: Webhooks existentes en el Panel Mach (modo Pruebas y Productivo, dos modalidades), tienda conectada, medio de pago Mach activo con Modo de prueba encendido en Shopify, Panel Mach staging abierto en modo Pruebas, y ninguna otra transaccion pendiente en el Panel.
    */
   test('[TC-002]: [Pagos] - [Camino Alterno] - Validar que la orden quede rechazada cuando el comprador vuelve antes del webhook y luego se falla el pago desde el Panel', { tag: ['@pagos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'd21c1fe8-5872-4dc0-af00-1b8baa0a37ca' } }, async () => {
+    // Shopify solo crea la orden cuando el pago se aprueba: un pago fallado no deja ninguna. Se anota el ultimo pedido
+    // antes de empezar para comprobar al final que no aparecio uno nuevo.
+    await shopifyOrdersPage.goto();
+    const ultimoPedidoAntes = await shopifyOrdersPage.getUltimoPedidoNumero();
     await test.step('En el checkout de Shopify, elegir el medio de pago de Mach y tocar Pay now', async () => {
       await shopifyCheckoutPage.clickMachPaymentOption();
       await shopifyCheckoutPage.clickPayNow();
@@ -80,8 +85,7 @@ test.describe('MA-05 · El comprador vuelve a la tienda antes de que Mach avise'
     });
     await test.step('En el admin de Shopify, ir a Pedidos y revisar la orden generada en el paso 1', async () => {
       await shopifyOrdersPage.goto();
-      await shopifyOrdersPage.clickOrder();
-      expect(await shopifyOrdersPage.getPaymentStatusText(), 'En el admin de Shopify, ir a Pedidos y revisar la orden generada en el paso 1').toContain('Pago pendiente');
+      expect(await shopifyOrdersPage.getUltimoPedidoNumero(), 'El pago fallado no debe generar una orden nueva en Shopify').toBe(ultimoPedidoAntes);
     });
   });
 });

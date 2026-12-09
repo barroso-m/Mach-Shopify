@@ -1,0 +1,28 @@
+
+===== Corrida: 4 tests =====
+
+[16:43:26] ▶ CORRIENDO (1/4) SETUP - la sesión de Shopify está viva
+[16:43:28] ✔ PASS (0.0 min) SETUP - la sesión de Shopify está viva
+          acumulado: 1 pass | 0 fail | 0 skip | 3 pendientes
+
+[16:43:30] ▶ CORRIENDO (2/4) E07-TC-001 - [Reembolsos] - [Camino Feliz] - Validar reembolso total dentro de los 5 minutos se procesa como anulación
+[16:50:38] ✔ PASS (7.1 min) E07-TC-001 - [Reembolsos] - [Camino Feliz] - Validar reembolso total dentro de los 5 minutos se procesa como anulación
+          acumulado: 2 pass | 0 fail | 0 skip | 2 pendientes
+
+[16:50:38] ▶ CORRIENDO (3/4) E09-TC-002 - [Reembolsos] - [Camino Alterno] - Validar reembolsos parciales sucesivos hasta alcanzar el monto total
+[17:16:32] ✘ FAIL (25.9 min) E09-TC-002 - [Reembolsos] - [Camino Alterno] - Validar reembolsos parciales sucesivos hasta alcanzar el monto total
+      error: Test timeout of 900000ms exceeded while running "beforeEach" hook.
+          acumulado: 2 pass | 1 fail | 0 skip | 1 pendientes
+
+[17:17:32] ▶ CORRIENDO (4/4) E10-TC-002 - [Reembolsos] - [Camino Alterno] - Validar reintento del mismo reembolso parcial dentro de los 5 minutos
+[17:17:34] ✘ FAIL (0.0 min) E10-TC-002 - [Reembolsos] - [Camino Alterno] - Validar reintento del mismo reembolso parcial dentro de los 5 minutos
+      error: Error: page.goto: net::ERR_INTERNET_DISCONNECTED at https://pay-staging.somosmach.com/payments | Call log: |   - navigating to "https://pay-staging.somosmach.com/payments", waiting until "load"
+          acumulado: 2 pass | 2 fail | 0 skip | 0 pendientes
+
+===== Resumen =====
+PASS: 2 | FAIL: 2 | SKIP: 0 | estado: failed
+
+Fallaron:
+  E09-TC-002: Test timeout of 900000ms exceeded while running "beforeEach" hook.
+  E10-TC-002: Error: page.goto: net::ERR_INTERNET_DISCONNECTED at https://pay-staging.somosmach.com/payments | Call log: |   - navigating to "https://pay-staging.somosmach.com/payments", waiting until "load"
+

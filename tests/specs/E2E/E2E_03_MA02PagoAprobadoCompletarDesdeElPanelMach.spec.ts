@@ -1,3 +1,4 @@
+import { abrirPanelMachEnPruebas } from '../../helpers/panelMach';
 import { test, expect } from '@playwright/test';
 import { ShopifyCheckoutPage } from '../../pages/Commerce/ShopifyCheckoutPage-Commerce';
 import { MachHostedCheckoutPage } from '../../pages/Commerce/MachHostedCheckoutPage-Commerce';
@@ -18,10 +19,10 @@ test.describe('MA-02 · Pago aprobado (completar desde el Panel Mach)', () => {
   let panelMachTransaccionesPage: PanelMachTransaccionesPage;
   let shopifyOrdersPage: ShopifyOrdersPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, context }) => {
     shopifyCheckoutPage = new ShopifyCheckoutPage(page);
     machHostedCheckoutPage = new MachHostedCheckoutPage(page);
-    panelMachTransaccionesPage = new PanelMachTransaccionesPage(page);
+    panelMachTransaccionesPage = await abrirPanelMachEnPruebas(await context.newPage());
     shopifyOrdersPage = new ShopifyOrdersPage(page);
   });
 
@@ -59,6 +60,7 @@ test.describe('MA-02 · Pago aprobado (completar desde el Panel Mach)', () => {
    * Precondicion: Tienda conectada con el medio de pago Mach activo y Modo de prueba encendido; en el Panel Mach modo Pruebas NO existe (o está deshabilitado) el webhook con el evento Pago completado para la URL del conector; sin otras transacciones pendientes.
    */
   test('[TC-002]: [Pagos] - [Camino de Error] - Validar que la orden queda pendiente en Shopify si falta el webhook de pago completado', { tag: ['@pagos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'c7b23a95-7475-4601-92bb-edf4b1c3c037' } }, async () => {
+    test.skip(process.env.WEBHOOK_PAGO_COMPLETADO_AUSENTE !== '1', "Precondicion de entorno: el Panel Mach de staging tiene activo el webhook Pago completado, y el caso exige que no exista. Correr con WEBHOOK_PAGO_COMPLETADO_AUSENTE=1 tras deshabilitarlo.");
     await test.step('En el checkout de Shopify, seleccionar el medio de pago de Mach y tocar Pay now', async () => {
       await shopifyCheckoutPage.clickMachPaymentOption();
       await shopifyCheckoutPage.clickPayNow();
@@ -83,14 +85,21 @@ test.describe('MA-02 · Pago aprobado (completar desde el Panel Mach)', () => {
    * Objetivo: Verificar que dejar más de una transacción pendiente provoca que el botón Completar pagos pendientes las apruebe a todas simultáneamente, mezclando órdenes distintas.
    * Precondicion: Webhooks configurados en el Panel Mach y tienda conectada con Modo de prueba encendido; posibilidad de iniciar al menos dos pagos con Mach en carritos distintos de la misma tienda.
    */
-  test('[TC-003]: [Pagos] - [Camino de Error] - Validar que Completar pagos pendientes aprueba todas las transacciones pendientes a la vez', { tag: ['@pagos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: '92b91f9f-84b6-40a5-bc4d-89277ae0ae50' } }, async () => {
+  test('[TC-003]: [Pagos] - [Camino de Error] - Validar que Completar pagos pendientes aprueba todas las transacciones pendientes a la vez', { tag: ['@pagos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: '92b91f9f-84b6-40a5-bc4d-89277ae0ae50' } }, async ({ browser }) => {
     await test.step('Iniciar un pago con Mach desde un primer carrito y dejar la pestana del checkout de Mach abierta sin resolver', async () => {
       await shopifyCheckoutPage.clickMachPaymentOption();
       await shopifyCheckoutPage.clickPayNow();
     });
     await test.step('Iniciar un segundo pago con Mach desde otro carrito distinto, tambien sin resolver', async () => {
-      await shopifyCheckoutPage.clickMachPaymentOption();
-      await shopifyCheckoutPage.clickPayNow();
+      // Shopify reutiliza el checkout del carrito que ya tiene un pago en curso: el segundo pago sale de otra sesion.
+      const otraSesion = await browser.newContext();
+      const otraPagina = await otraSesion.newPage();
+      const otroCheckout = new ShopifyCheckoutPage(otraPagina);
+      await otroCheckout.clickMachPaymentOption();
+      await otroCheckout.clickPayNow();
+      expect(await new MachHostedCheckoutPage(otraPagina).isPaymentPageVisible(), 'Iniciar un segundo pago con Mach desde otro carrito distinto, tambien sin resolver').toBe(true);
+      await panelMachTransaccionesPage.goto();
+      await panelMachTransaccionesPage.clickActualizar();
       expect(await panelMachTransaccionesPage.isTransaccionVisible(), 'Iniciar un segundo pago con Mach desde otro carrito distinto, tambien sin resolver').toBe(true);
     });
     await test.step('Tocar Completar pagos pendientes', async () => {
@@ -100,6 +109,7 @@ test.describe('MA-02 · Pago aprobado (completar desde el Panel Mach)', () => {
     await test.step('Volver a la tienda desde cada una de las pestanas de checkout de Mach', async () => {
       await machHostedCheckoutPage.clickVolverATienda();
       await shopifyOrdersPage.goto();
+      await shopifyOrdersPage.clickOrder();
       expect(await shopifyOrdersPage.getPaymentStatusText(), 'Volver a la tienda desde cada una de las pestanas de checkout de Mach').toContain('Pagado');
     });
   });
@@ -109,6 +119,7 @@ test.describe('MA-02 · Pago aprobado (completar desde el Panel Mach)', () => {
    * Precondicion: Existe una transacción en estado "Confirmado" en el Panel Mach cuya orden asociada permanece en "Pago pendiente" en Shopify por falta de entrega del webhook; el Panel Mach ofrece la opción de reenviar el webhook de esa transacción.
    */
   test('[TC-004]: [Pagos] - [Camino Alterno] - Validar que reenviar manualmente el webhook resuelve una orden que quedó pendiente', { tag: ['@pagos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'c32d92ce-8143-48cd-9717-3b6005b2db09' } }, async () => {
+    test.fixme(true, "El Panel Mach de staging no tiene un boton para reenviar webhooks (ni en el listado ni en el detalle de la transaccion; Webhooks solo permite crear, editar y eliminar). Hay que definir como se dispara el reenvio.");
     await test.step('En el Panel Mach, Historial de transacciones, ubicar la transaccion Confirmado cuya orden sigue pendiente en Shopify', async () => {
       await panelMachTransaccionesPage.goto();
       await panelMachTransaccionesPage.isTransaccionVisible();

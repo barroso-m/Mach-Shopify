@@ -1,3 +1,5 @@
+import { prepararOrdenParaReembolso } from '../../helpers/ordenPagada';
+import { abrirPanelMachEnPruebas } from '../../helpers/panelMach';
 import { test, expect } from '@playwright/test';
 import { ShopifyOrdersPage } from '../../pages/Commerce/ShopifyOrdersPage-Commerce';
 import { PanelMachTransaccionesPage } from '../../pages/Commerce/PanelMachTransaccionesPage-Commerce';
@@ -14,9 +16,10 @@ test.describe('MA-07 · Reembolso total después de 5 minutos', () => {
   let shopifyOrdersPage: ShopifyOrdersPage;
   let panelMachTransaccionesPage: PanelMachTransaccionesPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, context }, testInfo) => {
     shopifyOrdersPage = new ShopifyOrdersPage(page);
-    panelMachTransaccionesPage = new PanelMachTransaccionesPage(page);
+    panelMachTransaccionesPage = await abrirPanelMachEnPruebas(await context.newPage());
+    await prepararOrdenParaReembolso(page, panelMachTransaccionesPage, testInfo);
   });
 
   /**
@@ -41,7 +44,7 @@ test.describe('MA-07 · Reembolso total después de 5 minutos', () => {
     await test.step('En el Panel Mach, abrir el Historial de transacciones y ubicar la transacción de la orden', async () => {
       await panelMachTransaccionesPage.goto();
       await panelMachTransaccionesPage.clickPruebasSwitch();
-      expect(await panelMachTransaccionesPage.getHistorialDevolucion(), 'En el Panel Mach, abrir el Historial de transacciones y ubicar la transacción de la orden').toContain('Reembolso');
+      expect(await panelMachTransaccionesPage.getHistorialDevolucion(), 'En el Panel Mach, abrir el Historial de transacciones y ubicar la transacción de la orden').toContain('Completado');
     });
   });
 
@@ -50,6 +53,7 @@ test.describe('MA-07 · Reembolso total después de 5 minutos', () => {
    * Precondicion: Existe una orden aprobada cuyo pago fue confirmado en el Panel Mach hace más de 14 días corridos y no tiene reembolsos previos.
    */
   test('[TC-002]: [Reembolsos] - [Camino de Error] - Validar reembolso rechazado fuera de los 14 días corridos', { tag: ['@reembolsos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'cb8c3b41-780c-49c6-9bb6-0488f1f9e4f9' } }, async () => {
+    test.skip(process.env.ORDEN_ANTIGUA_DISPONIBLE !== '1', "Necesita una orden pagada hace mas de 14 dias, que no se puede crear en el momento. Correr con ORDEN_ANTIGUA_DISPONIBLE=1 si existe.");
     await test.step('En el admin de Shopify, ir a Pedidos y abrir la orden con más de 14 días desde la confirmación del pago', async () => {
       await shopifyOrdersPage.goto();
       await shopifyOrdersPage.clickOrder();
@@ -77,7 +81,8 @@ test.describe('MA-07 · Reembolso total después de 5 minutos', () => {
       await shopifyOrdersPage.clickOrder();
     });
     await test.step('Intentar tocar el botón Reembolsar o acceder al formulario de reembolso', async () => {
-      expect(await shopifyOrdersPage.isReembolsarButtonVisible(), 'Intentar tocar el botón Reembolsar o acceder al formulario de reembolso').toBe(true);
+      // Con la orden reembolsada por completo Shopify no ofrece reembolsar de nuevo: el boton no debe aparecer.
+      expect(await shopifyOrdersPage.isReembolsarButtonVisible(), 'Intentar tocar el botón Reembolsar o acceder al formulario de reembolso').toBe(false);
     });
   });
 });

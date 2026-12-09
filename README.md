@@ -148,12 +148,18 @@ npx playwright install
 
 ### Paso 5: Login automático con 2FA (TOTP)
 
-El login es automático, no hace falta loguearse a mano ni exportar cookies. Antes de correr, el proyecto `setup` (`tests/auth.setup.ts`):
+El login lo hace `npm run auth:login` (`utils/login-shopify-cdp.ts`): entra al admin de Shopify con email + contraseña, completa el 2FA generando el código con el **secret TOTP** (el mismo que muestra la app autenticadora), pasa la contraseña de la tienda e inicia sesión en el Panel Mach. Deja todo en `playwright/.auth/session.json`, que es lo que usan los tests.
 
-1. Reutiliza la sesión de `playwright/.auth/session.json` si sigue viva.
-2. Si venció, entra al admin de Shopify con email + contraseña y completa el código de 2FA generándolo con el **secret TOTP** (el mismo código que muestra la app autenticadora).
-3. Pasa la contraseña de la tienda (si está configurada) e inicia sesión en el Panel Mach.
-4. Guarda la sesión para los tests.
+```bash
+npm run auth:login     # genera o renueva la sesión
+npm test               # corre la suite con esa sesión
+```
+
+El proyecto `setup` (`tests/auth.setup.ts`) ya no se loguea: solo verifica que la sesión siga viva y falla con un mensaje claro si venció.
+
+**Por qué el login no corre dentro de Playwright.** `accounts.shopify.com` tiene un hCaptcha en la pantalla del email que detecta al navegador lanzado por Playwright (`navigator.webdriver = true`): el click en "Continuar con correo electrónico" recarga `/lookup` en loop y nunca pide la contraseña. Por eso el script lanza un Chrome normal con el puerto de depuración (`--remote-debugging-port`, `--disable-blink-features=AutomationControlled`) y se le conecta por CDP; así `navigator.webdriver` queda en `false` y el captcha pasa.
+
+**El flujo de la cuenta pasa por passkey.** Si la cuenta tiene clave de acceso configurada, Shopify la ofrece primero y hay que desviarse dos veces, cosa que el script ya hace: después del email, "Inicia sesión con otro método" → "Continuar con contraseña"; y en el 2FA, "Usar la aplicación de autenticación" antes de poder escribir el código.
 
 Variables necesarias en el `.env`:
 
@@ -162,9 +168,12 @@ COMMERCE_SHOPIFY_USERNAME=qa@...
 COMMERCE_SHOPIFY_PASSWORD=...
 TOTP_SECRET_SHOPIFY=JBSWY3DPEHPK3PXP     # el "secret=" del QR del 2FA (o la URL otpauth:// completa)
 COMMERCE_SHOPIFY_STORE_PASSWORD=...      # opcional
+CHROME_PATH=                             # opcional, si Chrome no está en la ruta por defecto
+CDP_PORT=9222                            # opcional
+CAPTCHA_MANUAL_MIN=3                     # opcional: minutos de espera si aparece un captcha visible
 ```
 
-**Cómo conseguir el secret** (una sola vez por cuenta, ver la guía interna "Guía para obtención de TOTP 2FA en automatizaciones"): al activar el 2FA en Shopify, antes de escanear el QR, tocar "¿No podés escanear el código?" y copiar la clave. Si el 2FA ya está en el celular: Google Authenticator permite exportarlo; Bitwarden/1Password/Aegis/2FAS lo muestran; con Microsoft Authenticator o Authy hay que reconfigurar el 2FA.
+**Cómo conseguir el secret** (una sola vez por cuenta, ver la guía interna "Guía para obtención de TOTP 2FA en automatizaciones"): al activar el 2FA en Shopify, antes de escanear el QR, tocar "¿No podés escanear el código?" y copiar la clave. Si el 2FA ya está en el celular: Google Authenticator permite exportarlo; Bitwarden/1Password/Aegis/2FAS lo muestran; con Microsoft Authenticator o Authy hay que reconfigurar el 2FA. Ojo al copiarlo a mano: un carácter cambiado da códigos válidos pero equivocados, y Shopify responde "Código incorrecto" sin más pistas.
 
 **Verificar el secret** comparando con la app del celular en el mismo momento (requiere Node >= 22.6):
 
@@ -172,13 +181,14 @@ COMMERCE_SHOPIFY_STORE_PASSWORD=...      # opcional
 npm run totp
 ```
 
-Correr solo el login (útil para probarlo o renovar la sesión):
+**Si aparece un captcha visible.** Shopify lo muestra cuando hubo varios intentos de login seguidos: la cuenta queda con puntaje de riesgo alto por un rato. Conviene esperar antes de reintentar, no insistir. Con ventana visible el script da unos minutos para resolverlo a mano (`CAPTCHA_MANUAL_MIN`). Plan B, para hacer el login entero a mano una vez:
 
 ```bash
-npm run auth:setup
+npm run auth:chrome    # abre Chrome con el puerto de depuración; login a mano ahí
+npm run auth:save      # vuelca esa sesión a playwright/.auth/session.json
 ```
 
-**Cloudflare:** Shopify a veces muestra "Verifying your connection..." antes del login, sobre todo en headless. Por eso los tests corren en Google Chrome con ventana visible (ver abajo). Si igual aparece, el setup espera unos segundos y, si no pasa, falla con un mensaje claro; se puede resolver a mano en la ventana de Chrome y la sesión queda guardada para las corridas siguientes.
+**En CI.** Correr `npm run auth:login` antes de los tests (necesita un Chrome instalado; con `HEADLESS=1` usa `--headless=new`), o inyectar un `session.json` generado en una máquina con pantalla desde un secret del repo. La IP de datacenter del runner sube la probabilidad de captcha, así que un runner self-hosted es más estable que uno compartido.
 
 **Seguridad:** el secret TOTP es el segundo factor completo. Va solo en el `.env` (que no se versiona) y en los secrets del CI; nunca en el repo, tickets ni capturas. Si se filtra, reconfigurar el 2FA de la cuenta y actualizar la variable. Si los códigos no coinciden con los del celular, revisar que el reloj de la máquina esté sincronizado (NTP).
 
@@ -205,6 +215,15 @@ docker run --rm --env-file .env -v "$PWD/playwright/.auth:/app/playwright/.auth"
 La imagen se construye con `npm ci`, que baja paquetes del registry interno `npm-registry.conexa.ai` (está en el `package-lock.json`): hay que construirla desde una red que llegue a ese registry. La versión de la imagen base (`v1.58.0`) tiene que coincidir con `@playwright/test` del `package-lock.json`; si se actualiza Playwright, actualizar también el `FROM` del `Dockerfile`.
 
 ---
+
+### Comportamiento de los specs y riesgos conocidos
+
+- **Checkout**: `ShopifyCheckoutPage.goto()` arma solo el carrito (vacia y agrega 1 unidad de `COMMERCE_CHECKOUT_PRODUCT_HANDLE`), completa comprador y direccion y, con Credit card, la tarjeta de prueba (numero `1` = aprobada).
+- **Panel Mach**: cada test lo abre en su propia pestana (`abrirPanelMachEnPruebas`), asi "Volver a la tienda" actua sobre la pestana del checkout de Mach. `getEstadoTransaccion()` refresca hasta un estado final (`PANEL_MACH_ESTADO_TIMEOUT_S`, 600 s por defecto).
+- **Timeouts**: 15 min por test, 15 s por expect, 30 s por accion, 60 s por navegacion.
+- **Desinstalar la app (E2E_02)**: se bloquea salvo `ALLOW_APP_UNINSTALL=1`; borra datos de mach-stage en la tienda compartida.
+- **Onboarding (E2E_01/E2E_02)**: el backend de staging rechaza con 400 (codigo 69001) los parametros `admin_theme` e `id_token`; los locators del onboarding no estan verificados.
+- **Pendientes**: usuarios de staff (COMMERCE_STAFF_NO_PERMISSION_*), un pedido de mas de 14 dias para E2E_08 TC-002, y los locators `accesoRestringidoMessage` y `camposObligatoriosMessage`.
 
 ## 🚀 Primeros Pasos
 

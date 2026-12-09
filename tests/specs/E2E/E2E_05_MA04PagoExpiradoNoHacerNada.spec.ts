@@ -1,3 +1,4 @@
+import { abrirPanelMachEnPruebas } from '../../helpers/panelMach';
 import { test, expect } from '@playwright/test';
 import { ShopifyCheckoutPage } from '../../pages/Commerce/ShopifyCheckoutPage-Commerce';
 import { MachHostedCheckoutPage } from '../../pages/Commerce/MachHostedCheckoutPage-Commerce';
@@ -18,10 +19,10 @@ test.describe('MA-04 · Pago expirado (no hacer nada)', () => {
   let panelMachTransaccionesPage: PanelMachTransaccionesPage;
   let shopifyOrdersPage: ShopifyOrdersPage;
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, context }) => {
     shopifyCheckoutPage = new ShopifyCheckoutPage(page);
     machHostedCheckoutPage = new MachHostedCheckoutPage(page);
-    panelMachTransaccionesPage = new PanelMachTransaccionesPage(page);
+    panelMachTransaccionesPage = await abrirPanelMachEnPruebas(await context.newPage());
     shopifyOrdersPage = new ShopifyOrdersPage(page);
   });
 
@@ -30,6 +31,8 @@ test.describe('MA-04 · Pago expirado (no hacer nada)', () => {
    * Precondicion: Webhooks de Pago completado, Pago expirado y Pago fallido existentes en el Panel Mach (modo Pruebas) para las dos modalidades; tienda conectada con onboarding OK; medio de pago Mach activo con "Modo de prueba" encendido en Shopify; Panel Mach staging abierto en otra pestaña con el switch en "Pruebas" y sin otras transacciones pendientes.
    */
   test('[TC-001]: [Pagos] - [Camino Feliz] - Validar que un pago sin resolver expira en el Panel Mach y la orden queda sin pagar en Shopify', { tag: ['@pagos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'faa18ab0-0f72-43bf-8bbf-a14098a5b186' } }, async () => {
+    test.skip(!process.env.MACH_EXPIRACION_MIN, "No se sabe cuanto tarda Mach en expirar un pago en staging (mas de 10 min sin expirar en las pruebas). Correr con MACH_EXPIRACION_MIN=<minutos> para esperar ese tiempo.");
+    test.setTimeout((Number(process.env.MACH_EXPIRACION_MIN) + 10) * 60_000);
     await test.step('En el checkout de Shopify, elegir el medio de pago de Mach y tocar Pay now', async () => {
       await shopifyCheckoutPage.clickMachPaymentOption();
       await shopifyCheckoutPage.clickPayNow();
@@ -55,6 +58,8 @@ test.describe('MA-04 · Pago expirado (no hacer nada)', () => {
    * Precondicion: Tienda conectada con onboarding OK y medio de pago Mach activo con "Modo de prueba" encendido; en el Panel Mach staging (modo Pruebas) el evento "Pago expirado" fue removido o desactivado de la suscripción del webhook, dejando el resto de los eventos intactos; sin otras transacciones pendientes.
    */
   test('[TC-002]: [Pagos] - [Camino de Error] - Validar que sin el webhook de Pago expirado configurado la orden queda "Pago pendiente" en Shopify aunque el Panel Mach la muestre "Expirado"', { tag: ['@pagos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: '02565b10-977b-45dc-84fc-330037dc2e44' } }, async () => {
+    test.skip(process.env.WEBHOOK_PAGO_EXPIRADO_AUSENTE !== '1' || !process.env.MACH_EXPIRACION_MIN, "Precondicion de entorno: el webhook Pago expirado esta activo en el Panel Mach (el caso exige que no exista) y se desconoce el tiempo de expiracion. Correr con WEBHOOK_PAGO_EXPIRADO_AUSENTE=1 y MACH_EXPIRACION_MIN.");
+    test.setTimeout((Number(process.env.MACH_EXPIRACION_MIN) + 10) * 60_000);
     await test.step('En el checkout de Shopify, elegir el medio de pago de Mach y tocar Pay now', async () => {
       await shopifyCheckoutPage.clickMachPaymentOption();
       await shopifyCheckoutPage.clickPayNow();

@@ -3,9 +3,8 @@ import { Page, Locator } from '@playwright/test';
 /**
  * Page object de DevDashboard (Commerce).
  *
- * Generado por Nexus QA. Los locators estan como PLACEHOLDER: hay que
- * completarlos con DevTools contra la aplicacion real. Todo lo demas —la
- * estructura, los metodos y su firma— ya esta resuelto.
+ * Dev Dashboard (dev.shopify.com). COMMERCE_DEV_DASHBOARD_URL apunta al panel de la app mach-stage.
+ * Sin data-test ni ids estables: getByRole. Verificado en dic 2026 (interfaz en espanol).
  */
 export class DevDashboardPage {
   readonly page: Page;
@@ -20,12 +19,12 @@ export class DevDashboardPage {
   constructor(page: Page) {
     this.page = page;
 
-    // TODO(locator): Enlace a la app Mach stage dentro del listado del Dev Dashboard
-    this.appToInstallLink = page.locator('[data-nexus-qa-completar-este-locator]');
-    // TODO(locator): Botón 'Install' para aceptar permisos e instalar la app
-    this.installButton = page.locator('[data-nexus-qa-completar-este-locator]');
-    // TODO(locator): Título de la pantalla del Dev Dashboard
-    this.pageTitle = page.locator('[data-nexus-qa-completar-este-locator]');
+    // Link App de prueba de la seccion Instalaciones: abre /oauth/redirect_from_developer_dashboard?client_id=... , es decir, la instalacion de la app en la tienda
+    this.appToInstallLink = page.getByRole('link', { name: 'App de prueba', exact: true });
+    // SIN VERIFICAR: Install de la pantalla de permisos (no se pudo ver: la app ya esta instalada)
+    this.installButton = page.getByRole('button', { name: /^(Install|Instalar)( app)?$/i });
+    // Titulo del panel: nombre de la app
+    this.pageTitle = page.getByRole('heading', { name: 'mach-stage', level: 1 });
   }
 
   async goto() {

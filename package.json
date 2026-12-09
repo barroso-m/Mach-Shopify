@@ -14,7 +14,10 @@
     "auth:setup": "playwright test --project=setup",
     "docker:build": "docker build -t mach-shopify-qa .",
     "docker:test": "docker run --rm --env-file .env -v \"$PWD/playwright/.auth:/app/playwright/.auth\" -v \"$PWD/playwright-report:/app/playwright-report\" mach-shopify-qa",
-    "totp": "node --experimental-strip-types --no-warnings utils/totp-cli.ts"
+    "totp": "node --experimental-strip-types --no-warnings utils/totp-cli.ts",
+    "auth:login": "node --experimental-strip-types --no-warnings utils/login-shopify-cdp.ts",
+    "auth:chrome": "node --experimental-strip-types --no-warnings utils/abrir-chrome-cdp.ts",
+    "auth:save": "node --experimental-strip-types --no-warnings utils/guardar-sesion-cdp.ts"
   },
   "keywords": [],
   "author": "",

@@ -1,0 +1,196 @@
+
+===== Corrida: 37 tests =====
+
+[14:11:23] ▶ CORRIENDO (1/37) SETUP - la sesión de Shopify está viva
+[14:11:28] ✔ PASS (0.1 min) SETUP - la sesión de Shopify está viva
+          acumulado: 1 pass | 0 fail | 0 skip | 36 pendientes
+
+[14:11:32] ▶ CORRIENDO (2/37) E01-TC-001 - [Onboarding y desinstalación] - [Camino Alterno] - Validar onboarding con llaves vacías, inválidas, cruzadas y válidas
+[14:11:33] ↷ SKIP (0.0 min) E01-TC-001 - [Onboarding y desinstalación] - [Camino Alterno] - Validar onboarding con llaves vacías, inválidas, cruzadas y válidas
+      motivo: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.
+          acumulado: 1 pass | 0 fail | 1 skip | 35 pendientes
+
+[14:11:33] ▶ CORRIENDO (3/37) E01-TC-002 - [Onboarding y desinstalación] - [Camino de Error] - Validar que dejar ambos campos vacíos impide conectar la tienda
+[14:11:34] ↷ SKIP (0.0 min) E01-TC-002 - [Onboarding y desinstalación] - [Camino de Error] - Validar que dejar ambos campos vacíos impide conectar la tienda
+      motivo: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.
+          acumulado: 1 pass | 0 fail | 2 skip | 34 pendientes
+
+[14:11:34] ▶ CORRIENDO (4/37) E01-TC-003 - [Onboarding y desinstalación] - [Camino de Error] - Validar error al ingresar una llave válida con espacios adicionales al inicio o al final
+[14:11:35] ↷ SKIP (0.0 min) E01-TC-003 - [Onboarding y desinstalación] - [Camino de Error] - Validar error al ingresar una llave válida con espacios adicionales al inicio o al final
+      motivo: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.
+          acumulado: 1 pass | 0 fail | 3 skip | 33 pendientes
+
+[14:11:35] ▶ CORRIENDO (5/37) E01-TC-004 - [Onboarding y desinstalación] - [Camino Alterno] - Validar que se puede reintentar la conexión después de un error sin perder la posibilidad de completar el onboarding
+[14:11:36] ↷ SKIP (0.0 min) E01-TC-004 - [Onboarding y desinstalación] - [Camino Alterno] - Validar que se puede reintentar la conexión después de un error sin perder la posibilidad de completar el onboarding
+      motivo: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.
+          acumulado: 1 pass | 0 fail | 4 skip | 32 pendientes
+
+[14:11:36] ▶ CORRIENDO (6/37) E01-TC-005 - [Onboarding y desinstalación] - [Camino Alterno] - Validar que acceder a la pantalla de onboarding con la tienda ya conectada no permite reconectar sin pasar antes por la desinstalación
+[14:11:36] ↷ SKIP (0.0 min) E01-TC-005 - [Onboarding y desinstalación] - [Camino Alterno] - Validar que acceder a la pantalla de onboarding con la tienda ya conectada no permite reconectar sin pasar antes por la desinstalación
+      motivo: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.
+          acumulado: 1 pass | 0 fail | 5 skip | 31 pendientes
+
+[14:11:36] ▶ CORRIENDO (7/37) E02-TC-001 - [Onboarding y desinstalación] - [Camino Feliz] - Desinstalar y reinstalar la app completando el onboarding correctamente
+[14:11:37] ↷ SKIP (0.0 min) E02-TC-001 - [Onboarding y desinstalación] - [Camino Feliz] - Desinstalar y reinstalar la app completando el onboarding correctamente
+      motivo: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.
+          acumulado: 1 pass | 0 fail | 6 skip | 30 pendientes
+
+[14:11:37] ▶ CORRIENDO (8/37) E02-TC-002 - [Onboarding y desinstalación] - [Camino de Error] - Intentar pagar con Mach mientras la tienda sigue desconectada tras la desinstalación
+[14:11:38] ↷ SKIP (0.0 min) E02-TC-002 - [Onboarding y desinstalación] - [Camino de Error] - Intentar pagar con Mach mientras la tienda sigue desconectada tras la desinstalación
+      motivo: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija. (el caso parte de la tienda desinstalada)
+          acumulado: 1 pass | 0 fail | 7 skip | 29 pendientes
+
+[14:11:38] ▶ CORRIENDO (9/37) E02-TC-003 - [Onboarding y desinstalación] - [Camino de Error] - Usuario sin permisos de administrador intenta desinstalar la app Mach
+[14:11:39] ↷ SKIP (0.0 min) E02-TC-003 - [Onboarding y desinstalación] - [Camino de Error] - Usuario sin permisos de administrador intenta desinstalar la app Mach
+      motivo: Falta un usuario de staff sin permisos de administrador: completar COMMERCE_STAFF_LIMITED_USERNAME y COMMERCE_STAFF_LIMITED_PASSWORD en el .env.
+          acumulado: 1 pass | 0 fail | 8 skip | 28 pendientes
+
+[14:11:39] ▶ CORRIENDO (10/37) E03-TC-001 - [Pagos] - [Camino Feliz] - Validar pago aprobado completando desde el Panel Mach
+[14:18:17] ✔ PASS (6.6 min) E03-TC-001 - [Pagos] - [Camino Feliz] - Validar pago aprobado completando desde el Panel Mach
+          acumulado: 2 pass | 0 fail | 8 skip | 27 pendientes
+
+[14:18:17] ▶ CORRIENDO (11/37) E03-TC-002 - [Pagos] - [Camino de Error] - Validar que la orden queda pendiente en Shopify si falta el webhook de pago completado
+[14:18:20] ↷ SKIP (0.0 min) E03-TC-002 - [Pagos] - [Camino de Error] - Validar que la orden queda pendiente en Shopify si falta el webhook de pago completado
+      motivo: Precondicion de entorno: el Panel Mach de staging tiene activo el webhook Pago completado, y el caso exige que no exista. Correr con WEBHOOK_PAGO_COMPLETADO_AUSENTE=1 tras deshabilitarlo.
+          acumulado: 2 pass | 0 fail | 9 skip | 26 pendientes
+
+[14:18:20] ▶ CORRIENDO (12/37) E03-TC-003 - [Pagos] - [Camino de Error] - Validar que Completar pagos pendientes aprueba todas las transacciones pendientes a la vez
+[14:25:20] ✔ PASS (7.0 min) E03-TC-003 - [Pagos] - [Camino de Error] - Validar que Completar pagos pendientes aprueba todas las transacciones pendientes a la vez
+          acumulado: 3 pass | 0 fail | 9 skip | 25 pendientes
+
+[14:25:20] ▶ CORRIENDO (13/37) E03-TC-004 - [Pagos] - [Camino Alterno] - Validar que reenviar manualmente el webhook resuelve una orden que quedó pendiente
+[14:25:24] ↷ SKIP (0.1 min) E03-TC-004 - [Pagos] - [Camino Alterno] - Validar que reenviar manualmente el webhook resuelve una orden que quedó pendiente
+      motivo: El Panel Mach de staging no tiene un boton para reenviar webhooks (ni en el listado ni en el detalle de la transaccion; Webhooks solo permite crear, editar y eliminar). Hay que definir como se dispara el reenvio.
+          acumulado: 3 pass | 0 fail | 10 skip | 24 pendientes
+
+[14:25:24] ▶ CORRIENDO (14/37) E04-TC-001 - [Pagos] - [Camino de Error] - Validar pago fallado desde el Panel Mach
+[14:26:19] ✔ PASS (0.9 min) E04-TC-001 - [Pagos] - [Camino de Error] - Validar pago fallado desde el Panel Mach
+          acumulado: 4 pass | 0 fail | 10 skip | 23 pendientes
+
+[14:26:19] ▶ CORRIENDO (15/37) E04-TC-002 - [Pagos] - [Camino Alterno] - Validar que el comprador puede reintentar el pago con otro metodo tras un pago fallido con Mach
+[14:27:17] ✔ PASS (1.0 min) E04-TC-002 - [Pagos] - [Camino Alterno] - Validar que el comprador puede reintentar el pago con otro metodo tras un pago fallido con Mach
+          acumulado: 5 pass | 0 fail | 10 skip | 22 pendientes
+
+[14:27:17] ▶ CORRIENDO (16/37) E04-TC-003 - [Pagos] - [Camino de Error] - Validar que "Fallar pagos pendientes" afecta a todas las transacciones pendientes a la vez
+[14:28:32] ✔ PASS (1.3 min) E04-TC-003 - [Pagos] - [Camino de Error] - Validar que "Fallar pagos pendientes" afecta a todas las transacciones pendientes a la vez
+          acumulado: 6 pass | 0 fail | 10 skip | 21 pendientes
+
+[14:28:32] ▶ CORRIENDO (17/37) E05-TC-001 - [Pagos] - [Camino Feliz] - Validar que un pago sin resolver expira en el Panel Mach y la orden queda sin pagar en Shopify
+[14:28:35] ↷ SKIP (0.0 min) E05-TC-001 - [Pagos] - [Camino Feliz] - Validar que un pago sin resolver expira en el Panel Mach y la orden queda sin pagar en Shopify
+      motivo: No se sabe cuanto tarda Mach en expirar un pago en staging (mas de 10 min sin expirar en las pruebas). Correr con MACH_EXPIRACION_MIN=<minutos> para esperar ese tiempo.
+          acumulado: 6 pass | 0 fail | 11 skip | 20 pendientes
+
+[14:28:35] ▶ CORRIENDO (18/37) E05-TC-002 - [Pagos] - [Camino de Error] - Validar que sin el webhook de Pago expirado configurado la orden queda "Pago pendiente" en Shopify aunque el Panel Mach la muestre "Expirado"
+[14:28:37] ↷ SKIP (0.0 min) E05-TC-002 - [Pagos] - [Camino de Error] - Validar que sin el webhook de Pago expirado configurado la orden queda "Pago pendiente" en Shopify aunque el Panel Mach la muestre "Expirado"
+      motivo: Precondicion de entorno: el webhook Pago expirado esta activo en el Panel Mach (el caso exige que no exista) y se desconoce el tiempo de expiracion. Correr con WEBHOOK_PAGO_EXPIRADO_AUSENTE=1 y MACH_EXPIRACION_MIN.
+          acumulado: 6 pass | 0 fail | 12 skip | 19 pendientes
+
+[14:28:37] ▶ CORRIENDO (19/37) E06-TC-001 - [Pagos] - [Camino Alterno] - Validar que la orden se apruebe cuando el comprador vuelve antes del webhook y luego se completa el pago
+[14:34:53] ✔ PASS (6.3 min) E06-TC-001 - [Pagos] - [Camino Alterno] - Validar que la orden se apruebe cuando el comprador vuelve antes del webhook y luego se completa el pago
+          acumulado: 7 pass | 0 fail | 12 skip | 18 pendientes
+
+[14:34:53] ▶ CORRIENDO (20/37) E06-TC-002 - [Pagos] - [Camino Alterno] - Validar que la orden quede rechazada cuando el comprador vuelve antes del webhook y luego se falla el pago desde el Panel
+[14:36:11] ✔ PASS (1.3 min) E06-TC-002 - [Pagos] - [Camino Alterno] - Validar que la orden quede rechazada cuando el comprador vuelve antes del webhook y luego se falla el pago desde el Panel
+          acumulado: 8 pass | 0 fail | 12 skip | 17 pendientes
+
+[14:36:11] ▶ CORRIENDO (21/37) E07-TC-001 - [Reembolsos] - [Camino Feliz] - Validar reembolso total dentro de los 5 minutos se procesa como anulación
+[14:45:42] ✘ FAIL (9.5 min) E07-TC-001 - [Reembolsos] - [Camino Feliz] - Validar reembolso total dentro de los 5 minutos se procesa como anulación
+      error: Error: Ir al Panel Mach, con el switch en Pruebas, a Historial de transacciones, y ubicar la transacción correspondiente a la orden | expect(received).toContain(expected) // indexOf | Expected substring: "Completado" | Received string:    "No tienes devoluciones por ahora"
+          acumulado: 8 pass | 1 fail | 12 skip | 16 pendientes
+
+[14:45:44] ▶ CORRIENDO (22/37) E07-TC-002 - [Reembolsos] - [Camino Alterno] - Validar que no se puede reembolsar nuevamente una orden ya reembolsada totalmente dentro de los 5 minutos
+[14:52:50] ✔ PASS (7.1 min) E07-TC-002 - [Reembolsos] - [Camino Alterno] - Validar que no se puede reembolsar nuevamente una orden ya reembolsada totalmente dentro de los 5 minutos
+          acumulado: 9 pass | 1 fail | 12 skip | 15 pendientes
+
+[14:52:50] ▶ CORRIENDO (23/37) E07-TC-003 - [Reembolsos] - [Camino de Error] - Validar que el monto a reembolsar no puede superar el total pagado
+[14:59:37] ✔ PASS (6.8 min) E07-TC-003 - [Reembolsos] - [Camino de Error] - Validar que el monto a reembolsar no puede superar el total pagado
+          acumulado: 10 pass | 1 fail | 12 skip | 14 pendientes
+
+[14:59:37] ▶ CORRIENDO (24/37) E07-TC-004 - [Reembolsos] - [Camino de Error] - Validar que un usuario sin permiso sobre pedidos no puede iniciar un reembolso
+[14:59:41] ↷ SKIP (0.1 min) E07-TC-004 - [Reembolsos] - [Camino de Error] - Validar que un usuario sin permiso sobre pedidos no puede iniciar un reembolso
+      motivo: Falta un usuario de staff sin permiso sobre pedidos: completar COMMERCE_STAFF_NO_PERMISSION_USERNAME y COMMERCE_STAFF_NO_PERMISSION_PASSWORD en el .env.
+          acumulado: 10 pass | 1 fail | 13 skip | 13 pendientes
+
+[14:59:41] ▶ CORRIENDO (25/37) E08-TC-001 - [Reembolsos] - [Camino Feliz] - Validar reembolso total después de 5 minutos
+[15:12:04] ✔ PASS (12.4 min) E08-TC-001 - [Reembolsos] - [Camino Feliz] - Validar reembolso total después de 5 minutos
+          acumulado: 11 pass | 1 fail | 13 skip | 12 pendientes
+
+[15:12:04] ▶ CORRIENDO (26/37) E08-TC-002 - [Reembolsos] - [Camino de Error] - Validar reembolso rechazado fuera de los 14 días corridos
+[15:12:09] ↷ SKIP (0.1 min) E08-TC-002 - [Reembolsos] - [Camino de Error] - Validar reembolso rechazado fuera de los 14 días corridos
+      motivo: Necesita una orden pagada hace mas de 14 dias, que no se puede crear en el momento. Correr con ORDEN_ANTIGUA_DISPONIBLE=1 si existe.
+          acumulado: 11 pass | 1 fail | 14 skip | 11 pendientes
+
+[15:12:09] ▶ CORRIENDO (27/37) E08-TC-003 - [Reembolsos] - [Camino Alterno] - Validar que no se puede reembolsar nuevamente una orden ya reembolsada totalmente
+[15:27:00] ✔ PASS (14.9 min) E08-TC-003 - [Reembolsos] - [Camino Alterno] - Validar que no se puede reembolsar nuevamente una orden ya reembolsada totalmente
+          acumulado: 12 pass | 1 fail | 14 skip | 10 pendientes
+
+[15:27:00] ▶ CORRIENDO (28/37) E09-TC-001 - [Reembolsos] - [Camino Feliz] - Validar reembolso parcial después de 5 minutos
+[15:38:43] ✔ PASS (11.7 min) E09-TC-001 - [Reembolsos] - [Camino Feliz] - Validar reembolso parcial después de 5 minutos
+          acumulado: 13 pass | 1 fail | 14 skip | 9 pendientes
+
+[15:38:43] ▶ CORRIENDO (29/37) E09-TC-002 - [Reembolsos] - [Camino Alterno] - Validar reembolsos parciales sucesivos hasta alcanzar el monto total
+[15:50:46] ✘ FAIL (12.1 min) E09-TC-002 - [Reembolsos] - [Camino Alterno] - Validar reembolsos parciales sucesivos hasta alcanzar el monto total
+      error: Error: Reembolsar el monto restante hasta cubrir el total del pedido | expect(received).toContain(expected) // indexOf | Expected substring: "Reembolsado" | Received string:    "Parcialmente reembolsado"
+          acumulado: 13 pass | 2 fail | 14 skip | 8 pendientes
+
+[15:50:48] ▶ CORRIENDO (30/37) E09-TC-003 - [Reembolsos] - [Camino de Error] - Validar reembolso parcial con monto mayor al total del pedido
+[16:02:18] ✔ PASS (11.5 min) E09-TC-003 - [Reembolsos] - [Camino de Error] - Validar reembolso parcial con monto mayor al total del pedido
+          acumulado: 14 pass | 2 fail | 14 skip | 7 pendientes
+
+[16:02:18] ▶ CORRIENDO (31/37) E09-TC-004 - [Reembolsos] - [Camino de Error] - Validar reembolso parcial con monto en cero
+[16:14:19] ✔ PASS (12.0 min) E09-TC-004 - [Reembolsos] - [Camino de Error] - Validar reembolso parcial con monto en cero
+          acumulado: 15 pass | 2 fail | 14 skip | 6 pendientes
+
+[16:14:19] ▶ CORRIENDO (32/37) E09-TC-005 - [Reembolsos] - [Camino de Error] - Validar reembolso parcial sobre un pago que todavía no está CONFIRMED en Mach
+[16:14:21] ↷ SKIP (0.0 min) E09-TC-005 - [Reembolsos] - [Camino de Error] - Validar reembolso parcial sobre un pago que todavía no está CONFIRMED en Mach
+      motivo: Necesita un pago COMPLETED que el Panel Mach aun no muestre como CONFIRMED, un estado transitorio que no se puede provocar. Correr con ESTADO_COMPLETED_SIN_CONFIRMED=1 si existe.
+          acumulado: 15 pass | 2 fail | 15 skip | 5 pendientes
+
+[16:14:21] ▶ CORRIENDO (33/37) E09-TC-006 - [Reembolsos] - [Camino de Error] - Validar reembolso parcial fuera de la ventana de 14 días
+[16:14:22] ↷ SKIP (0.0 min) E09-TC-006 - [Reembolsos] - [Camino de Error] - Validar reembolso parcial fuera de la ventana de 14 días
+      motivo: Necesita una orden pagada hace mas de 14 dias, que no se puede crear en el momento. Correr con ORDEN_ANTIGUA_DISPONIBLE=1 si existe.
+          acumulado: 15 pass | 2 fail | 16 skip | 4 pendientes
+
+[16:14:22] ▶ CORRIENDO (34/37) E10-TC-001 - [Reembolsos] - [Camino Alterno] - Validar comportamiento de reembolso parcial dentro de los 5 minutos
+[16:21:36] ✔ PASS (7.2 min) E10-TC-001 - [Reembolsos] - [Camino Alterno] - Validar comportamiento de reembolso parcial dentro de los 5 minutos
+          acumulado: 16 pass | 2 fail | 16 skip | 3 pendientes
+
+[16:21:36] ▶ CORRIENDO (35/37) E10-TC-002 - [Reembolsos] - [Camino Alterno] - Validar reintento del mismo reembolso parcial dentro de los 5 minutos
+[16:28:29] ✘ FAIL (6.9 min) E10-TC-002 - [Reembolsos] - [Camino Alterno] - Validar reintento del mismo reembolso parcial dentro de los 5 minutos
+      error: TimeoutError: locator.click: Timeout 30000ms exceeded. | Call log: |   - waiting for getByRole('button', { name: 'Reembolsar', exact: true })
+          acumulado: 16 pass | 3 fail | 16 skip | 2 pendientes
+
+[16:28:30] ▶ CORRIENDO (36/37) E10-TC-003 - [Reembolsos] - [Camino de Error] - Validar reembolso parcial por un monto mayor al total del pedido
+[16:35:10] ✔ PASS (6.7 min) E10-TC-003 - [Reembolsos] - [Camino de Error] - Validar reembolso parcial por un monto mayor al total del pedido
+          acumulado: 17 pass | 3 fail | 16 skip | 1 pendientes
+
+[16:35:10] ▶ CORRIENDO (37/37) E10-TC-004 - [Reembolsos] - [Camino de Error] - Validar reembolso con monto vacio o en cero
+[16:42:14] ✔ PASS (7.1 min) E10-TC-004 - [Reembolsos] - [Camino de Error] - Validar reembolso con monto vacio o en cero
+          acumulado: 18 pass | 3 fail | 16 skip | 0 pendientes
+
+===== Resumen =====
+PASS: 18 | FAIL: 3 | SKIP: 16 | estado: failed
+
+Fallaron:
+  E07-TC-001: Error: Ir al Panel Mach, con el switch en Pruebas, a Historial de transacciones, y ubicar la transacción correspondiente a la orden | expect(received).toContain(expected) // indexOf | Expected substring: "Completado" | Received string:    "No tienes devoluciones por ahora"
+  E09-TC-002: Error: Reembolsar el monto restante hasta cubrir el total del pedido | expect(received).toContain(expected) // indexOf | Expected substring: "Reembolsado" | Received string:    "Parcialmente reembolsado"
+  E10-TC-002: TimeoutError: locator.click: Timeout 30000ms exceeded. | Call log: |   - waiting for getByRole('button', { name: 'Reembolsar', exact: true })
+
+Se saltearon:
+  E01-TC-001: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.
+  E01-TC-002: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.
+  E01-TC-003: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.
+  E01-TC-004: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.
+  E01-TC-005: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.
+  E02-TC-001: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija.
+  E02-TC-002: Bloqueado por Mach: el backend de staging (/api/v1/mach/auth) rechaza admin_theme e id_token con 400 (codigo 69001) y el onboarding embebido no abre. Correr con MACH_ONBOARDING_OK=1 cuando se corrija. (el caso parte de la tienda desinstalada)
+  E02-TC-003: Falta un usuario de staff sin permisos de administrador: completar COMMERCE_STAFF_LIMITED_USERNAME y COMMERCE_STAFF_LIMITED_PASSWORD en el .env.
+  E03-TC-002: Precondicion de entorno: el Panel Mach de staging tiene activo el webhook Pago completado, y el caso exige que no exista. Correr con WEBHOOK_PAGO_COMPLETADO_AUSENTE=1 tras deshabilitarlo.
+  E03-TC-004: El Panel Mach de staging no tiene un boton para reenviar webhooks (ni en el listado ni en el detalle de la transaccion; Webhooks solo permite crear, editar y eliminar). Hay que definir como se dispara el reenvio.
+  E05-TC-001: No se sabe cuanto tarda Mach en expirar un pago en staging (mas de 10 min sin expirar en las pruebas). Correr con MACH_EXPIRACION_MIN=<minutos> para esperar ese tiempo.
+  E05-TC-002: Precondicion de entorno: el webhook Pago expirado esta activo en el Panel Mach (el caso exige que no exista) y se desconoce el tiempo de expiracion. Correr con WEBHOOK_PAGO_EXPIRADO_AUSENTE=1 y MACH_EXPIRACION_MIN.
+  E07-TC-004: Falta un usuario de staff sin permiso sobre pedidos: completar COMMERCE_STAFF_NO_PERMISSION_USERNAME y COMMERCE_STAFF_NO_PERMISSION_PASSWORD en el .env.
+  E08-TC-002: Necesita una orden pagada hace mas de 14 dias, que no se puede crear en el momento. Correr con ORDEN_ANTIGUA_DISPONIBLE=1 si existe.
+  E09-TC-005: Necesita un pago COMPLETED que el Panel Mach aun no muestre como CONFIRMED, un estado transitorio que no se puede provocar. Correr con ESTADO_COMPLETED_SIN_CONFIRMED=1 si existe.
+  E09-TC-006: Necesita una orden pagada hace mas de 14 dias, que no se puede crear en el momento. Correr con ORDEN_ANTIGUA_DISPONIBLE=1 si existe.
+

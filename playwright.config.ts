@@ -34,7 +34,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: 1,
+  // Los flujos con Mach esperan al pago, al webhook y a la transaccion en el panel: un test puede tardar varios minutos.
+  timeout: 900_000,
+  expect: { timeout: 15_000 },
   reporter: [
+    ['./utils/reporter-progreso.ts'],
     ['html'],
     ['junit', { outputFile: 'results.xml' }]
   ],
@@ -43,6 +47,8 @@ export default defineConfig({
     // y en el Panel Mach. Se reutiliza mientras siga viva.
     storageState: STORAGE_STATE,
     trace: 'on-first-retry',
+    actionTimeout: 30_000,
+    navigationTimeout: 60_000,
     viewport: { width: 1920, height: 1080 }
   },
 

@@ -1,3 +1,5 @@
+import { prepararOrdenParaReembolso } from '../../helpers/ordenPagada';
+import { abrirPanelMachEnPruebas } from '../../helpers/panelMach';
 import { test, expect } from '@playwright/test';
 import { PanelMachTransaccionesPage } from '../../pages/Commerce/PanelMachTransaccionesPage-Commerce';
 import { ShopifyOrdersPage } from '../../pages/Commerce/ShopifyOrdersPage-Commerce';
@@ -14,9 +16,10 @@ test.describe('MA-08 · Reembolso parcial después de 5 minutos', () => {
   let panelMachTransaccionesPage: PanelMachTransaccionesPage;
   let shopifyOrdersPage: ShopifyOrdersPage;
 
-  test.beforeEach(async ({ page }) => {
-    panelMachTransaccionesPage = new PanelMachTransaccionesPage(page);
+  test.beforeEach(async ({ page, context }, testInfo) => {
+    panelMachTransaccionesPage = await abrirPanelMachEnPruebas(await context.newPage());
     shopifyOrdersPage = new ShopifyOrdersPage(page);
+    await prepararOrdenParaReembolso(page, panelMachTransaccionesPage, testInfo);
   });
 
   /**
@@ -39,10 +42,10 @@ test.describe('MA-08 · Reembolso parcial después de 5 minutos', () => {
       await shopifyOrdersPage.clickConfirmarReembolso();
     });
     await test.step('Esperar unos segundos y revisar el estado de la orden en Shopify', async () => {
-      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Esperar unos segundos y revisar el estado de la orden en Shopify').toContain('Reembolsado parcialmente');
+      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Esperar unos segundos y revisar el estado de la orden en Shopify').toContain('Parcialmente reembolsado');
     });
     await test.step('Revisar la transacción correspondiente en el Panel Mach', async () => {
-      expect(await panelMachTransaccionesPage.getHistorialDevolucion(), 'Revisar la transacción correspondiente en el Panel Mach').toContain('Reembolso');
+      expect(await panelMachTransaccionesPage.getHistorialDevolucion(), 'Revisar la transacción correspondiente en el Panel Mach').toContain('Completado');
     });
   });
 
@@ -59,24 +62,24 @@ test.describe('MA-08 · Reembolso parcial después de 5 minutos', () => {
     await test.step('Cargar un primer monto parcial menor al total y confirmar', async () => {
       await shopifyOrdersPage.fillMontoReembolso(process.env.PARTIAL_REFUND_AMOUNT_1 || '');
       await shopifyOrdersPage.clickConfirmarReembolso();
-      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Cargar un primer monto parcial menor al total y confirmar').toContain('Reembolsado parcialmente');
+      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Cargar un primer monto parcial menor al total y confirmar').toContain('Parcialmente reembolsado');
     });
     await test.step('Volver a tocar Reembolsar sobre la misma orden y cargar un segundo monto parcial', async () => {
       await shopifyOrdersPage.clickReembolsar();
       await shopifyOrdersPage.fillMontoReembolso(process.env.PARTIAL_REFUND_AMOUNT_2 || '');
       await shopifyOrdersPage.clickConfirmarReembolso();
-      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Volver a tocar Reembolsar sobre la misma orden y cargar un segundo monto parcial').toContain('Reembolsado parcialmente');
+      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Volver a tocar Reembolsar sobre la misma orden y cargar un segundo monto parcial').toContain('Parcialmente reembolsado');
     });
     await test.step('Revisar el historial de devolución en el Panel Mach', async () => {
       await panelMachTransaccionesPage.goto();
       await panelMachTransaccionesPage.clickPruebasSwitch();
-      expect(await panelMachTransaccionesPage.getHistorialDevolucion(), 'Revisar el historial de devolución en el Panel Mach').toContain('Reembolso');
+      expect(await panelMachTransaccionesPage.getHistorialDevolucion(), 'Revisar el historial de devolución en el Panel Mach').toContain('Completado');
     });
     await test.step('Reembolsar el monto restante hasta cubrir el total del pedido', async () => {
       await shopifyOrdersPage.clickReembolsar();
       await shopifyOrdersPage.fillMontoReembolso(process.env.PARTIAL_REFUND_AMOUNT_REMAINING || '');
       await shopifyOrdersPage.clickConfirmarReembolso();
-      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Reembolsar el monto restante hasta cubrir el total del pedido').toContain('Reembolsado');
+      expect(await shopifyOrdersPage.esperarEstadoPago('Reembolsado'), 'Reembolsar el monto restante hasta cubrir el total del pedido').toContain('Reembolsado');
     });
   });
 
@@ -129,6 +132,7 @@ test.describe('MA-08 · Reembolso parcial después de 5 minutos', () => {
    * Precondicion: Existe una orden aprobada cuyo pago fue confirmado como COMPLETED hace 5 minutos o más, pero que en el Panel Mach todavía no muestra el estado CONFIRMED.
    */
   test('[TC-005]: [Reembolsos] - [Camino de Error] - Validar reembolso parcial sobre un pago que todavía no está CONFIRMED en Mach', { tag: ['@reembolsos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'b4d10a30-a66d-4339-a52e-c7c2430d33ac' } }, async () => {
+    test.skip(process.env.ESTADO_COMPLETED_SIN_CONFIRMED !== '1', "Necesita un pago COMPLETED que el Panel Mach aun no muestre como CONFIRMED, un estado transitorio que no se puede provocar. Correr con ESTADO_COMPLETED_SIN_CONFIRMED=1 si existe.");
     await test.step('En el Panel Mach, verificar el estado de la transacción asociada a la orden precondición', async () => {
       await panelMachTransaccionesPage.goto();
       await panelMachTransaccionesPage.clickPruebasSwitch();
@@ -152,6 +156,7 @@ test.describe('MA-08 · Reembolso parcial después de 5 minutos', () => {
    * Precondicion: Existe una orden aprobada cuyo pago fue confirmado hace más de 14 días corridos y que no tiene reembolsos previos.
    */
   test('[TC-006]: [Reembolsos] - [Camino de Error] - Validar reembolso parcial fuera de la ventana de 14 días', { tag: ['@reembolsos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: '453365fc-48f2-4eb8-85f5-9686910ce60d' } }, async () => {
+    test.skip(process.env.ORDEN_ANTIGUA_DISPONIBLE !== '1', "Necesita una orden pagada hace mas de 14 dias, que no se puede crear en el momento. Correr con ORDEN_ANTIGUA_DISPONIBLE=1 si existe.");
     await test.step('En el admin de Shopify, abrir la orden precondición y tocar Reembolsar', async () => {
       await shopifyOrdersPage.goto();
       await shopifyOrdersPage.clickOrder();

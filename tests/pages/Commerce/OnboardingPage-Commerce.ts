@@ -3,9 +3,10 @@ import { Page, Locator } from '@playwright/test';
 /**
  * Page object de Onboarding (Commerce).
  *
- * Generado por Nexus QA. Los locators estan como PLACEHOLDER: hay que
- * completarlos con DevTools contra la aplicacion real. Todo lo demas —la
- * estructura, los metodos y su firma— ya esta resuelto.
+ * La app corre embebida en el admin de Shopify, dentro de iframe[name="app-iframe"] (servido desde
+ * mach-external-ecommerce-api-staging.soymach.com), por eso todo pasa por frameLocator.
+ * SIN VERIFICAR contra el DOM: el 04/12/2026 el backend de staging respondia 400 a la carga embebida
+ * (code 69001, 'admin_theme' is not allowed) y la pantalla no se podia abrir. Los textos salen del handoff.
  */
 export class OnboardingPage {
   readonly page: Page;
@@ -29,22 +30,23 @@ export class OnboardingPage {
 
   constructor(page: Page) {
     this.page = page;
+    const app = page.frameLocator('iframe[name="app-iframe"]');
 
-    // TODO(locator): Título de la pantalla de onboarding 'Ingresa tu API Key de MACH para comercios y conecta tu tienda'
-    this.formTitle = page.locator('[data-nexus-qa-completar-este-locator]');
-    // TODO(locator): Campo de texto 'API Key' del formulario de onboarding
-    this.apiKeyInput = page.locator('[data-nexus-qa-completar-este-locator]');
-    // TODO(locator): Campo de texto 'Sandbox API Key' del formulario de onboarding
-    this.sandboxApiKeyInput = page.locator('[data-nexus-qa-completar-este-locator]');
-    // TODO(locator): Botón 'Conectar tienda' del formulario de onboarding
-    this.conectarTiendaButton = page.locator('[data-nexus-qa-completar-este-locator]');
-    // TODO(locator): Botón 'Ir a mi tienda' que aparece tras una conexión exitosa
-    this.irATiendaButton = page.locator('[data-nexus-qa-completar-este-locator]');
-    // TODO(locator): Mensaje de éxito '¡Hemos conectado tu tienda con MACH exitosamente!'
-    this.successMessage = page.locator('[data-nexus-qa-completar-este-locator]');
-    // TODO(locator): Mensaje de error 'La API Key es incorrecta.'
-    this.errorMessage = page.locator('[data-nexus-qa-completar-este-locator]');
-    // TODO(locator): Indicador visual de que ambos campos quedaron señalados como obligatorios al intentar enviar el formulario vacío
+    // SIN VERIFICAR: titulo de la pantalla de onboarding (texto del handoff)
+    this.formTitle = app.getByText('Ingresa tu API Key de MACH para comercios y conecta tu tienda');
+    // SIN VERIFICAR: campo API Key
+    this.apiKeyInput = app.getByLabel('API Key', { exact: true });
+    // SIN VERIFICAR: campo Sandbox API Key
+    this.sandboxApiKeyInput = app.getByLabel('Sandbox API Key', { exact: true });
+    // SIN VERIFICAR: boton Conectar tienda
+    this.conectarTiendaButton = app.getByRole('button', { name: 'Conectar tienda' });
+    // SIN VERIFICAR: Ir a mi tienda (boton o link, no se sabe cual)
+    this.irATiendaButton = app.getByRole('button', { name: 'Ir a mi tienda' }).or(app.getByRole('link', { name: 'Ir a mi tienda' }));
+    // SIN VERIFICAR: mensaje de exito (texto del handoff)
+    this.successMessage = app.getByText('¡Hemos conectado tu tienda con MACH exitosamente!');
+    // SIN VERIFICAR: mensaje de error (texto del handoff)
+    this.errorMessage = app.getByText('La API Key es incorrecta.');
+    // SIN VERIFICAR: se desconoce como marca la app los campos obligatorios; enviar el formulario vacio y copiar el outerHTML del campo o del mensaje
     this.camposObligatoriosMessage = page.locator('[data-nexus-qa-completar-este-locator]');
   }
 
