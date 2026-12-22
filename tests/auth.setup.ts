@@ -1,7 +1,7 @@
 import { test as setup } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
-import { abrirPanelMachEnPruebas } from './helpers/panelMach';
+import { abrirPanelMachEnPruebas, restaurarWebhookConector } from './helpers/panelMach';
 
 /**
  * Chequeo de sesión antes de los tests (proyecto "setup" de playwright.config.ts).
@@ -48,6 +48,11 @@ setup('la sesión de Shopify está viva', async ({ page }) => {
     await abrirPanelMachEnPruebas(page).catch((e) =>
       console.warn(`[auth.setup] No se pudo iniciar sesión en el Panel Mach: ${e.message}`),
     );
+  });
+
+  await setup.step('Restaurar el webhook del conector si una corrida anterior lo dejó editado', async () => {
+    // Solo actúa si existe playwright/.auth/webhook-original.json (un test lo editó y la corrida se cortó antes de restaurarlo).
+    await restaurarWebhookConector(page);
   });
 
   await page.context().storageState({ path: STORAGE_STATE });
