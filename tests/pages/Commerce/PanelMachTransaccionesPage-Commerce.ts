@@ -33,8 +33,6 @@ export class PanelMachTransaccionesPage {
   readonly completarPagosPendientesButton: Locator;
   /** Botón 'Fallar pagos pendientes' del Panel Mach */
   readonly fallarPagosPendientesButton: Locator;
-  /** Botón para reenviar manualmente el webhook de una transacción */
-  readonly reenviarWebhookButton: Locator;
   /** Texto que muestra el estado de la transacción (Pendiente, Confirmado, Expirado, fallido) en el Historial */
   readonly estadoTransaccionText: Locator;
   /** Texto que muestra el historial de devolución (reembolso o reversa) asociado a una transacción */
@@ -58,10 +56,6 @@ export class PanelMachTransaccionesPage {
     this.actualizarButton = page.getByRole('button', { name: 'Actualizar', exact: true });
     this.completarPagosPendientesButton = page.getByRole('button', { name: 'Completar pagos pendientes', exact: true });
     this.fallarPagosPendientesButton = page.getByRole('button', { name: 'Fallar pagos pendientes', exact: true });
-    // ATENCIÓN: al 2026-11-26 el Panel Mach staging NO ofrece reenvío manual de webhooks
-    // (ni en Historial, ni en el detalle de pago, ni en Configuraciones > Para desarrolladores > Webhooks).
-    // Se deja el locator por nombre para cuando exista; el caso que lo usa (MA-02 TC-004) está en fixme.
-    this.reenviarWebhookButton = page.getByRole('button', { name: /reenviar/i });
     // Última "Compra desde Shopify" (la lista está ordenada por fecha descendente).
     // El panel de staging es compartido: puede haber compras de otras personas arriba de la lista. Por eso se busca la
     // ultima compra con el monto de los tests (ORDER_TOTAL_AMOUNT, que el panel muestra como $1.131).
@@ -119,12 +113,6 @@ export class PanelMachTransaccionesPage {
   async clickFallarPagosPendientes() {
     await this.clickActualizar();
     await this.fallarPagosPendientesButton.click();
-  }
-
-  /** El boton Reenviar vive en el detalle de la transaccion: si no esta a la vista, se abre el detalle. */
-  async clickReenviarWebhook() {
-    if (!(await this.reenviarWebhookButton.first().isVisible())) await this.abrirDetalleTransaccion();
-    await this.reenviarWebhookButton.first().click();
   }
 
   /** Lee el estado de la ultima transaccion tal cual esta ahora (el texto trae el nombre del icono: "watch_later Expirado"). */
