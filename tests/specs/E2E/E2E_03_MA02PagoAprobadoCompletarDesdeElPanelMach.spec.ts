@@ -1,4 +1,4 @@
-import { abrirPanelMachEnPruebas } from '../../helpers/panelMach';
+import { abrirPanelMachEnPruebas, quitarEventosWebhookConector, restaurarWebhookConector } from '../../helpers/panelMach';
 import { test, expect } from '@playwright/test';
 import { ShopifyCheckoutPage } from '../../pages/Commerce/ShopifyCheckoutPage-Commerce';
 import { MachHostedCheckoutPage } from '../../pages/Commerce/MachHostedCheckoutPage-Commerce';
@@ -24,6 +24,11 @@ test.describe('MA-02 · Pago aprobado (completar desde el Panel Mach)', () => {
     machHostedCheckoutPage = new MachHostedCheckoutPage(page);
     panelMachTransaccionesPage = await abrirPanelMachEnPruebas(await context.newPage());
     shopifyOrdersPage = new ShopifyOrdersPage(page);
+  });
+
+  // Los casos que editan el webhook del conector lo dejan como estaba, aunque fallen o se pasen de tiempo.
+  test.afterEach(async () => {
+    await restaurarWebhookConector(panelMachTransaccionesPage.page);
   });
 
   /**
@@ -60,7 +65,9 @@ test.describe('MA-02 · Pago aprobado (completar desde el Panel Mach)', () => {
    * Precondicion: Tienda conectada con el medio de pago Mach activo y Modo de prueba encendido; en el Panel Mach modo Pruebas NO existe (o está deshabilitado) el webhook con el evento Pago completado para la URL del conector; sin otras transacciones pendientes.
    */
   test('[TC-002]: [Pagos] - [Camino de Error] - Validar que la orden queda pendiente en Shopify si falta el webhook de pago completado', { tag: ['@pagos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'c7b23a95-7475-4601-92bb-edf4b1c3c037' } }, async () => {
-    test.skip(process.env.WEBHOOK_PAGO_COMPLETADO_AUSENTE !== '1', "Precondicion de entorno: el Panel Mach de staging tiene activo el webhook Pago completado, y el caso exige que no exista. Correr con WEBHOOK_PAGO_COMPLETADO_AUSENTE=1 tras deshabilitarlo.");
+    await test.step('Precondicion: en el Panel Mach, quitar el evento Pago completado del webhook del conector', async () => {
+      await quitarEventosWebhookConector(panelMachTransaccionesPage.page, ['Pago completado']);
+    });
     await test.step('En el checkout de Shopify, seleccionar el medio de pago de Mach y tocar Pay now', async () => {
       await shopifyCheckoutPage.clickMachPaymentOption();
       await shopifyCheckoutPage.clickPayNow();
