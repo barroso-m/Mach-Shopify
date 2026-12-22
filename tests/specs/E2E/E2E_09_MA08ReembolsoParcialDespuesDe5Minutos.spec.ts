@@ -7,7 +7,8 @@ import { ShopifyOrdersPage } from '../../pages/Commerce/ShopifyOrdersPage-Commer
 /**
  * MA-08 · Reembolso parcial después de 5 minutos
  *
- * 6 caso(s) del modulo Reembolsos.
+ * 5 caso(s) del modulo Reembolsos. (TC-005, reembolso sobre un pago COMPLETED aun no CONFIRMED, se quito: es un
+ * estado transitorio de Mach que no se puede provocar ni mockear de forma confiable.)
  *
  * Generado por Nexus QA a partir de los casos aprobados. Los locators de
  * los page objects estan como placeholder y hay que completarlos.
@@ -124,30 +125,6 @@ test.describe('MA-08 · Reembolso parcial después de 5 minutos', () => {
       await panelMachTransaccionesPage.goto();
       await panelMachTransaccionesPage.clickPruebasSwitch();
       expect(await panelMachTransaccionesPage.getEstadoTransaccion(), 'Validar en el Panel Mach que no se generó ninguna devolución').toContain('Confirmado');
-    });
-  });
-
-  /**
-   * Objetivo: Confirmar que, si pasados los 5 minutos el pago aún no llegó a estado CONFIRMED en Mach, el reembolso parcial falla y queda registrado como tal en Shopify.
-   * Precondicion: Existe una orden aprobada cuyo pago fue confirmado como COMPLETED hace 5 minutos o más, pero que en el Panel Mach todavía no muestra el estado CONFIRMED.
-   */
-  test('[TC-005]: [Reembolsos] - [Camino de Error] - Validar reembolso parcial sobre un pago que todavía no está CONFIRMED en Mach', { tag: ['@reembolsos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'b4d10a30-a66d-4339-a52e-c7c2430d33ac' } }, async () => {
-    test.skip(process.env.ESTADO_COMPLETED_SIN_CONFIRMED !== '1', "Necesita un pago COMPLETED que el Panel Mach aun no muestre como CONFIRMED, un estado transitorio que no se puede provocar. Correr con ESTADO_COMPLETED_SIN_CONFIRMED=1 si existe.");
-    await test.step('En el Panel Mach, verificar el estado de la transacción asociada a la orden precondición', async () => {
-      await panelMachTransaccionesPage.goto();
-      await panelMachTransaccionesPage.clickPruebasSwitch();
-      expect(await panelMachTransaccionesPage.getEstadoTransaccion(), 'En el Panel Mach, verificar el estado de la transacción asociada a la orden precondición').toContain('COMPLETED');
-    });
-    await test.step('En el admin de Shopify, abrir la orden y tocar Reembolsar con un monto menor al total, luego confirmar', async () => {
-      await shopifyOrdersPage.goto();
-      await shopifyOrdersPage.clickOrder();
-      await shopifyOrdersPage.clickReembolsar();
-      await shopifyOrdersPage.fillMontoReembolso(process.env.PARTIAL_REFUND_AMOUNT || '');
-      await shopifyOrdersPage.clickConfirmarReembolso();
-      expect(await shopifyOrdersPage.isReembolsoErrorVisible(), 'En el admin de Shopify, abrir la orden y tocar Reembolsar con un monto menor al total, luego confirmar').toBe(true);
-    });
-    await test.step('Anotar en el reporte el estado exacto del pago en el Panel Mach y la hora en que se intentó el reembolso', async () => {
-      expect(await panelMachTransaccionesPage.getEstadoTransaccion(), 'Anotar en el reporte el estado exacto del pago en el Panel Mach y la hora en que se intentó el reembolso').toContain('COMPLETED');
     });
   });
 

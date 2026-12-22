@@ -8,7 +8,8 @@ import { ShopifyOrdersPage } from '../../pages/Commerce/ShopifyOrdersPage-Commer
 /**
  * MA-02 · Pago aprobado (completar desde el Panel Mach)
  *
- * 4 caso(s) del modulo Pagos.
+ * 3 caso(s) del modulo Pagos. (TC-004, reenvio manual del webhook, se quito: es funcionalidad del Panel Mach,
+ * fuera del alcance de la integracion Mach-Shopify.)
  *
  * Generado por Nexus QA a partir de los casos aprobados. Los locators de
  * los page objects estan como placeholder y hay que completarlos.
@@ -118,26 +119,6 @@ test.describe('MA-02 · Pago aprobado (completar desde el Panel Mach)', () => {
       await shopifyOrdersPage.goto();
       await shopifyOrdersPage.clickOrder();
       expect(await shopifyOrdersPage.getPaymentStatusText(), 'Volver a la tienda desde cada una de las pestanas de checkout de Mach').toContain('Pagado');
-    });
-  });
-
-  /**
-   * Objetivo: Verificar que, tras perderse el webhook de pago completado, reenviarlo manualmente desde el Panel Mach aprueba la orden en Shopify.
-   * Precondicion: Existe una transacción en estado "Confirmado" en el Panel Mach cuya orden asociada permanece en "Pago pendiente" en Shopify por falta de entrega del webhook; el Panel Mach ofrece la opción de reenviar el webhook de esa transacción.
-   */
-  test('[TC-004]: [Pagos] - [Camino Alterno] - Validar que reenviar manualmente el webhook resuelve una orden que quedó pendiente', { tag: ['@pagos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'c32d92ce-8143-48cd-9717-3b6005b2db09' } }, async () => {
-    test.fixme(true, "El Panel Mach de staging no tiene un boton para reenviar webhooks (ni en el listado ni en el detalle de la transaccion; Webhooks solo permite crear, editar y eliminar). Hay que definir como se dispara el reenvio.");
-    await test.step('En el Panel Mach, Historial de transacciones, ubicar la transaccion Confirmado cuya orden sigue pendiente en Shopify', async () => {
-      await panelMachTransaccionesPage.goto();
-      await panelMachTransaccionesPage.isTransaccionVisible();
-    });
-    await test.step('Reenviar manualmente el webhook asociado a esa transaccion desde el Panel Mach', async () => {
-      await panelMachTransaccionesPage.clickReenviarWebhook();
-    });
-    await test.step('Revisar en el admin de Shopify, en Pedidos, la orden correspondiente', async () => {
-      await shopifyOrdersPage.goto();
-      await shopifyOrdersPage.clickOrder();
-      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Revisar en el admin de Shopify, en Pedidos, la orden correspondiente').toContain('Pagado');
     });
   });
 });
