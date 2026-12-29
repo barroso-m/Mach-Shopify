@@ -1,5 +1,11 @@
 import { Page, Locator } from '@playwright/test';
 
+/** Orden del admin: numero visible (#1099) y URL de su detalle. */
+export type OrdenShopify = { numero: string; url: string };
+
+/** Fecha AAAA-MM-DD (UTC) de hace tantas horas. */
+export const fechaHaceHoras = (horas: number): string => new Date(Date.now() - horas * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 /**
  * Page object de ShopifyOrders (Commerce).
  *
@@ -9,6 +15,7 @@ import { Page, Locator } from '@playwright/test';
  */
 export class ShopifyOrdersPage {
   readonly page: Page;
+  private ordenFijada?: OrdenShopify;
 
   /** Tabla o listado de Pedidos en el admin de Shopify */
   readonly ordersTable: Locator;
@@ -26,8 +33,6 @@ export class ShopifyOrdersPage {
   readonly metodoPagoText: Locator;
   /** Mensaje de error de validación del formulario de reembolso */
   readonly reembolsoErrorMessage: Locator;
-  /** Mensaje o indicador de que el acceso a la sección de Pedidos o a la acción de reembolso está restringido */
-  readonly accesoRestringidoMessage: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -48,8 +53,6 @@ export class ShopifyOrdersPage {
     this.metodoPagoText = page.getByRole('button', { name: /Se procesó un pago por .* en Mach/ });
     // Error de validacion bajo el campo de importe (No se puede reembolsar mas de $ 869)
     this.reembolsoErrorMessage = page.getByText(/No se puede reembolsar más de/);
-    // SIN VERIFICAR: hace falta un usuario de staff sin permiso sobre pedidos (COMMERCE_STAFF_NO_PERMISSION_*, vacios en el .env) para ver la pantalla de acceso restringido y copiar su texto
-    this.accesoRestringidoMessage = page.locator('[data-nexus-qa-completar-este-locator]');
   }
 
   async goto() {
@@ -62,8 +65,102 @@ export class ShopifyOrdersPage {
     return ((await this.orderLink.textContent()) ?? '').trim();
   }
 
+  /** Abre la orden del caso: la fijada con fijarOrden() si hay una; si no, la mas reciente del listado. */
   async clickOrder() {
+    if (this.ordenFijada) {
+      await this.page.goto(this.ordenFijada.url);
+      await this.paymentStatusText.waitFor({ state: 'visible' });
+      return;
+    }
     await this.orderLink.click();
+  }
+
+  /** Desde aca, clickOrder() abre siempre esta orden en vez de la mas reciente. */
+  fijarOrden(orden: OrdenShopify) {
+    this.ordenFijada = orden;
+  }
+
+  /**
+   * Abre la orden pagada con Mach mas reciente de las creadas hace mas de `dias` dias corridos (por defecto 15, para
+   * quedar fuera de la ventana de reembolso de 14 dias). Devuelve su numero (#1073).
+   */
+  async abrirOrdenPagadaConMachDeHaceMasDe(dias = 15): Promise<string> {
+    const orden = await this.buscarOrdenPagadaConMach({ antesDe: fechaHaceHoras(dias * 24) });
+    if (!orden) throw new Error(`No hay ordenes pagadas con Mach, sin reembolsos, de hace mas de ${dias} dias.`);
+    return orden.numero;
+  }
+
+  /**
+   * Busca una orden pagada con Mach, sin reembolsos, creada en un rango de fechas, y la deja abierta. Usa la busqueda
+   * del listado: financial_status:"paid" created_at:>=AAAA-MM-DD created_at:<AAAA-MM-DD (verificada el 2026-12-29).
+   * Saltea las que no se pagaron con Mach, las que ya tienen un reembolso (aplicado o pendiente: con uno pendiente
+   * Shopify la sigue mostrando "Pagado") y las que no son de `monto`. Devuelve null si ninguna sirve.
+   */
+  async buscarOrdenPagadaConMach(filtro: {
+    /** Fecha AAAA-MM-DD: creadas antes de ese dia. */
+    antesDe: string;
+    /** Fecha AAAA-MM-DD: creadas desde ese dia. */
+    desde?: string;
+    /** Monto pagado exacto, sin separadores ("1131"). */
+    monto?: string;
+    /** true: empieza por la mas vieja del rango. */
+    masViejaPrimero?: boolean;
+    maxOrdenes?: number;
+  }): Promise<OrdenShopify | null> {
+    const url = new URL(process.env.COMMERCE_SHOPIFY_ORDERS_URL || 'https://admin.shopify.com/store/mach-stage/orders');
+    url.searchParams.set(
+      'query',
+      `financial_status:"paid"${filtro.desde ? ` created_at:>=${filtro.desde}` : ''} created_at:<${filtro.antesDe}`,
+    );
+    await this.page.goto(url.toString());
+    const enlaces = this.page.getByRole('table').getByRole('link', { name: /^#\d+$/ });
+    // Sin resultados Shopify no dibuja la tabla.
+    if (!(await enlaces.first().waitFor({ state: 'visible', timeout: 20_000 }).then(() => true, () => false))) {
+      const { hostname } = new URL(this.page.url());
+      if (hostname !== 'admin.shopify.com') throw new Error(`La sesión de Shopify venció (la búsqueda de pedidos terminó en ${hostname}). Renovarla con "npm run auth:login".`);
+      console.log('[ordenes] La búsqueda de pedidos pagados no devolvió ninguno.');
+      return null;
+    }
+    const candidatas: OrdenShopify[] = [];
+    for (const enlace of await enlaces.all()) {
+      candidatas.push({
+        numero: ((await enlace.textContent()) ?? '').trim(),
+        url: new URL((await enlace.getAttribute('href')) ?? '', 'https://admin.shopify.com').toString(),
+      });
+    }
+    if (filtro.masViejaPrimero) candidatas.reverse();
+    const descartadas: string[] = [];
+    for (const orden of candidatas.slice(0, filtro.maxOrdenes ?? 10)) {
+      await this.page.goto(orden.url);
+      const motivo = await this.motivoDeDescarte(filtro.monto);
+      if (!motivo) return orden;
+      descartadas.push(`${orden.numero} (${motivo})`);
+    }
+    console.log(`[ordenes] Ninguna orden pagada del rango sirve: ${descartadas.join(', ')}.`);
+    return null;
+  }
+
+  /** Por que la orden abierta no sirve para un caso de reembolso; undefined si sirve. */
+  private async motivoDeDescarte(monto?: string): Promise<string | undefined> {
+    // La cronologia (donde esta el pago) carga unos segundos despues que el resto del pedido.
+    const conMach = await this.metodoPagoText.first().waitFor({ state: 'visible', timeout: 20_000 }).then(() => true, () => false);
+    if (!conMach) return 'no se pago con Mach';
+    // La busqueda de Shopify se actualiza con demora: puede listar como pagada una orden recien reembolsada.
+    if (/reembolsado/i.test(await this.getPaymentStatusText())) return 'ya reembolsada';
+    if (await this.hasReembolsoPendiente()) return 'reembolso pendiente';
+    if (monto && (await this.getMontoPagado()) !== monto) return 'otro monto';
+    return undefined;
+  }
+
+  /**
+   * ID de pago de la orden abierta (25 caracteres), de la entrada "Se proceso un pago..." de la cronologia. Es el mismo
+   * que guarda Mach en el pago, y el buscador del Panel Mach lo acepta (verificado el 2026-12-29 con #1099 y #1073).
+   */
+  async getIdDePago(): Promise<string> {
+    const id = this.page.locator('dd').filter({ hasText: /^\s*[A-Za-z0-9]{20,30}\s*$/ }).first();
+    if (!(await id.isVisible())) await this.metodoPagoText.first().click();
+    await id.waitFor({ state: 'visible', timeout: 15_000 });
+    return ((await id.textContent()) ?? '').trim();
   }
 
   async clickReembolsar() {
@@ -120,6 +217,19 @@ export class ShopifyOrdersPage {
       .catch(async () => (await this.metodoPagoText.textContent()) ?? '');
   }
 
+  /** Monto cobrado con Mach, sin separadores ("1131"), leído de "Se procesó un pago por 1.131 $ CLP en Mach stage." */
+  async getMontoPagado(): Promise<string> {
+    const texto = await this.getMetodoPagoText();
+    const monto = texto.match(/pago por ([\d.]+)/)?.[1]?.replace(/\./g, '');
+    if (!monto) throw new Error(`No se pudo leer el monto pagado de "${texto.trim()}".`);
+    return monto;
+  }
+
+  /** true si el pedido muestra un reembolso pendiente ("Tienes un reembolso pendiente de 831 $"). */
+  async hasReembolsoPendiente(): Promise<boolean> {
+    return this.page.getByText(/reembolso pendiente/i).first().isVisible().catch(() => false);
+  }
+
   async isReembolsarButtonVisible(): Promise<boolean> {
     try {
       await this.reembolsarButton.waitFor({ state: 'visible', timeout: 3000 });
@@ -139,15 +249,6 @@ export class ShopifyOrdersPage {
       return true;
     } catch {
       return this.confirmarReembolsoButton.isDisabled().catch(() => false);
-    }
-  }
-
-  async isAccesoRestringidoVisible(): Promise<boolean> {
-    try {
-      await this.accesoRestringidoMessage.waitFor({ state: 'visible', timeout: 3000 });
-      return true;
-    } catch {
-      return false;
     }
   }
 }

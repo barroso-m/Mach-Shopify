@@ -17,7 +17,10 @@
     "totp": "node --experimental-strip-types --no-warnings utils/totp-cli.ts",
     "auth:login": "node --experimental-strip-types --no-warnings utils/login-shopify-cdp.ts",
     "auth:chrome": "node --experimental-strip-types --no-warnings utils/abrir-chrome-cdp.ts",
-    "auth:save": "node --experimental-strip-types --no-warnings utils/guardar-sesion-cdp.ts"
+    "auth:save": "node --experimental-strip-types --no-warnings utils/guardar-sesion-cdp.ts",
+    "onboarding:conectar": "node --experimental-strip-types --no-warnings utils/conectar-onboarding.ts",
+    "ci:secrets": "node --experimental-strip-types --no-warnings utils/subir-secrets-ci.ts",
+    "zephyr:casos": "node --experimental-strip-types --no-warnings utils/zephyr-casos.ts"
   },
   "keywords": [],
   "author": "",

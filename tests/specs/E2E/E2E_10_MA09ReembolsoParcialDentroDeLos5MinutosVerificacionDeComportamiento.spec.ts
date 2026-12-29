@@ -19,7 +19,7 @@ test.describe('MA-09 · Reembolso parcial dentro de los 5 minutos (verificación
   test.beforeEach(async ({ page, context }, testInfo) => {
     shopifyOrdersPage = new ShopifyOrdersPage(page);
     panelMachTransaccionesPage = await abrirPanelMachEnPruebas(await context.newPage());
-    await prepararOrdenParaReembolso(page, panelMachTransaccionesPage, testInfo);
+    await prepararOrdenParaReembolso(shopifyOrdersPage, panelMachTransaccionesPage, testInfo);
   });
 
   /**

@@ -20,7 +20,7 @@ test.describe('MA-08 · Reembolso parcial después de 5 minutos', () => {
   test.beforeEach(async ({ page, context }, testInfo) => {
     panelMachTransaccionesPage = await abrirPanelMachEnPruebas(await context.newPage());
     shopifyOrdersPage = new ShopifyOrdersPage(page);
-    await prepararOrdenParaReembolso(page, panelMachTransaccionesPage, testInfo);
+    await prepararOrdenParaReembolso(shopifyOrdersPage, panelMachTransaccionesPage, testInfo);
   });
 
   /**
@@ -133,16 +133,22 @@ test.describe('MA-08 · Reembolso parcial después de 5 minutos', () => {
    * Precondicion: Existe una orden aprobada cuyo pago fue confirmado hace más de 14 días corridos y que no tiene reembolsos previos.
    */
   test('[TC-006]: [Reembolsos] - [Camino de Error] - Validar reembolso parcial fuera de la ventana de 14 días', { tag: ['@reembolsos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: '453365fc-48f2-4eb8-85f5-9686910ce60d' } }, async () => {
-    test.skip(process.env.ORDEN_ANTIGUA_DISPONIBLE !== '1', "Necesita una orden pagada hace mas de 14 dias, que no se puede crear en el momento. Correr con ORDEN_ANTIGUA_DISPONIBLE=1 si existe.");
+    // La regla de los 14 días la aplica Mach (desarrollo, 2026-12-28): se usa una orden ya existente pagada con Mach
+    // hace más de 15 días. Si Shopify deja el reembolso pendiente en vez de rechazado, el caso falla y es un bug.
+    let total = '';
     await test.step('En el admin de Shopify, abrir la orden precondición y tocar Reembolsar', async () => {
-      await shopifyOrdersPage.goto();
-      await shopifyOrdersPage.clickOrder();
+      const orden = await shopifyOrdersPage.abrirOrdenPagadaConMachDeHaceMasDe(15);
+      test.info().annotations.push({ type: 'orden', description: orden });
+      panelMachTransaccionesPage.fijarPago(await shopifyOrdersPage.getIdDePago());
+      total = await shopifyOrdersPage.getMontoPagado();
       await shopifyOrdersPage.clickReembolsar();
     });
     await test.step('Cargar un monto menor al total del pedido y confirmar el reembolso', async () => {
-      await shopifyOrdersPage.fillMontoReembolso(process.env.PARTIAL_REFUND_AMOUNT || '');
+      // Mitad del total: siempre menor al monto pagado, aunque la orden sea de otro importe.
+      await shopifyOrdersPage.fillMontoReembolso(String(Math.floor(Number(total) / 2)));
       await shopifyOrdersPage.clickConfirmarReembolso();
-      expect(await shopifyOrdersPage.isReembolsoErrorVisible(), 'Cargar un monto menor al total del pedido y confirmar el reembolso').toBe(true);
+      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Cargar un monto menor al total del pedido y confirmar el reembolso').not.toMatch(/[Rr]eembolsado/);
+      expect(await shopifyOrdersPage.hasReembolsoPendiente(), 'Cargar un monto menor al total del pedido y confirmar el reembolso').toBe(false);
     });
     await test.step('Revisar el Panel Mach para la transacción correspondiente', async () => {
       await panelMachTransaccionesPage.goto();

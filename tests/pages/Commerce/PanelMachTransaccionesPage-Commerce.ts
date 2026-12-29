@@ -34,13 +34,17 @@ export class PanelMachTransaccionesPage {
   /** Botón 'Fallar pagos pendientes' del Panel Mach */
   readonly fallarPagosPendientesButton: Locator;
   /** Texto que muestra el estado de la transacción (Pendiente, Confirmado, Expirado, fallido) en el Historial */
-  readonly estadoTransaccionText: Locator;
+  estadoTransaccionText: Locator;
   /** Texto que muestra el historial de devolución (reembolso o reversa) asociado a una transacción */
   readonly historialDevolucionText: Locator;
   /** Fila de la transacción 'Compra desde Shopify' listada en el Historial de transacciones */
-  readonly transaccionRow: Locator;
+  transaccionRow: Locator;
   /** Botón 'Ver detalle' de la fila de la transacción (solo visible con hover) */
-  readonly verDetalleButton: Locator;
+  verDetalleButton: Locator;
+  /** Campo 'Buscar ID de pago': acepta el ID de Mach y tambien el ID de pago de Shopify */
+  readonly buscarIdInput: Locator;
+  /** ID de pago de Shopify de la transaccion del caso; sin fijar, se usa la ultima compra */
+  private idPago?: string;
   /** Título 'Historial de devoluciones' en el detalle de pago */
   readonly historialDevolucionTitle: Locator;
 
@@ -65,6 +69,8 @@ export class PanelMachTransaccionesPage {
     // <app-payment-status> renderiza el estado: Pendiente / Confirmado / Expirado / Fallido / Cancelado.
     this.estadoTransaccionText = this.transaccionRow.locator('app-payment-status');
     this.verDetalleButton = this.transaccionRow.getByRole('button', { name: 'Ver detalle' });
+    // Sin id estable (mat-input-N lo genera Angular): se usa el formControlName.
+    this.buscarIdInput = page.locator('input[formcontrolname="queryableId"]');
     // Detalle de pago (/payments/<id>): sección "Historial de devoluciones" (h4, sin rol heading accesible propio).
     this.historialDevolucionTitle = page.locator('app-payment-detail-container h4', { hasText: 'Historial de devoluciones' });
     // Contenido que sigue al título. PENDIENTE de verificar con una devolución real: al 2026-11-26
@@ -88,6 +94,35 @@ export class PanelMachTransaccionesPage {
     await this.page.waitForLoadState('networkidle').catch(() => {});
     await this.clickActualizar();
     await this.page.waitForLoadState('networkidle').catch(() => {});
+    await this.filtrarPorPagoFijado();
+  }
+
+  /**
+   * Fija la transaccion del caso por el ID de pago de Shopify (ShopifyOrdersPage.getIdDePago). Desde aca, estado e
+   * historial salen de ese pago y no de la ultima compra del listado. Se aplica en el proximo clickPruebasSwitch().
+   */
+  fijarPago(idPagoShopify: string) {
+    this.idPago = idPagoShopify;
+    this.transaccionRow = this.page.getByRole('row').filter({ hasText: 'Compra desde Shopify' }).first();
+    this.estadoTransaccionText = this.transaccionRow.locator('app-payment-status');
+    this.verDetalleButton = this.transaccionRow.getByRole('button', { name: 'Ver detalle' });
+  }
+
+  /** Busca el pago fijado. El filtro se mantiene al tocar "Actualizar" y se pierde al recargar el listado. */
+  private async filtrarPorPagoFijado() {
+    if (!this.idPago || (await this.buscarIdInput.inputValue()) === this.idPago) return;
+    const id = this.idPago;
+    const respuesta = this.page.waitForResponse((r) => new URL(r.url()).searchParams.get('queryable_id') === id, { timeout: 30_000 });
+    await this.buscarIdInput.fill(id);
+    const { payments = [] } = await (await respuesta).json();
+    if (payments.length !== 1) throw new Error(`El Panel Mach devolvio ${payments.length} pagos para el ID de pago ${id}; se esperaba 1.`);
+    // Hasta que la tabla se redibuja quedan a la vista las filas anteriores: se espera a que quede solo la del pago.
+    const filas = this.page.getByRole('row').filter({ has: this.page.locator('app-payment-status') });
+    const fin = Date.now() + 15_000;
+    while ((await filas.count()) !== 1) {
+      if (Date.now() > fin) throw new Error(`El listado del Panel Mach no se filtro por el ID de pago ${id}.`);
+      await this.page.waitForTimeout(200);
+    }
   }
 
   /** El ambiente activo es el <span> en negrita del slider. Solo togglea si hace falta. */
@@ -126,13 +161,11 @@ export class PanelMachTransaccionesPage {
    * Estado de la ultima transaccion, esperando a que sea uno final. Mach aplica los cambios (completar, fallar,
    * expirar) de forma asincrona, y los specs leen el estado justo despues de la accion: se refresca con
    * "Actualizar" hasta que deje de estar pendiente. Si no llega, devuelve el ultimo estado leido para que falle
-   * el expect con un mensaje util. Espera como maximo PANEL_MACH_ESTADO_TIMEOUT_S segundos (por defecto 600:
-   * el vencimiento de un pago sin resolver tarda varios minutos).
+   * el expect con un mensaje util. Espera como maximo maxSegundos; si no se pasa, PANEL_MACH_ESTADO_TIMEOUT_S
+   * (por defecto 600). Los casos de expiracion pasan el tiempo de vencimiento de Mach (ver minutosExpiracionMach).
    */
-  async getEstadoTransaccion(): Promise<string> {
-    // Con MACH_EXPIRACION_MIN (minutos que tarda Mach en expirar un pago) se espera ese tiempo mas un margen.
-    const porExpiracion = process.env.MACH_EXPIRACION_MIN ? Number(process.env.MACH_EXPIRACION_MIN) * 60 + 120 : 0;
-    const fin = Date.now() + Number(process.env.PANEL_MACH_ESTADO_TIMEOUT_S || porExpiracion || 600) * 1000;
+  async getEstadoTransaccion(maxSegundos?: number): Promise<string> {
+    const fin = Date.now() + (maxSegundos ?? Number(process.env.PANEL_MACH_ESTADO_TIMEOUT_S || 600)) * 1000;
     let estado = await this.leerEstadoTransaccion();
     while (!ESTADOS_FINALES.test(estado) && Date.now() < fin) {
       await this.page.waitForTimeout(3000);

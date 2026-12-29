@@ -5,6 +5,13 @@ import { PanelMachLoginPage } from '../pages/Commerce/PanelMachLoginPage-Commerc
 import { PanelMachTransaccionesPage } from '../pages/Commerce/PanelMachTransaccionesPage-Commerce';
 import { EventoWebhook, PanelMachWebhooksPage } from '../pages/Commerce/PanelMachWebhooksPage-Commerce';
 
+/**
+ * Minutos que tarda Mach staging en expirar un pago que nadie resolvió. 20 es el vencimiento que usa la suite de
+ * BCI-Magento contra el mismo Panel Mach (QA.Automation.Integrations, utils/sembradoExpiracion.ts). Se puede
+ * cambiar con MACH_EXPIRACION_MIN.
+ */
+export const minutosExpiracionMach = (): number => Number(process.env.MACH_EXPIRACION_MIN || 20);
+
 /** URL del webhook del conector Shopify en el Panel Mach (modo Pruebas). Es el único que tocan los tests. */
 export const URL_WEBHOOK_CONECTOR =
   process.env.COMMERCE_PANEL_MACH_WEBHOOK_URL || 'https://mach-external-ecommerce-api-staging.soymach.com/api/v1/webhooks/mach/status';

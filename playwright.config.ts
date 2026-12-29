@@ -32,13 +32,17 @@ export default defineConfig({
   // transacciones pendientes, así que dos tests en paralelo se pisarían los pagos (handoff, 4.3).
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // En CI, un reintento para lo intermitente (anti-bot, demoras del webhook). Más reintentos alargan mucho la corrida:
+  // un caso de reembolso que falla por un bug conocido tarda 15 min por intento. Se puede cambiar con PW_RETRIES.
+  retries: process.env.PW_RETRIES ? Number(process.env.PW_RETRIES) : process.env.CI ? 1 : 0,
   workers: 1,
   // Los flujos con Mach esperan al pago, al webhook y a la transaccion en el panel: un test puede tardar varios minutos.
   timeout: 900_000,
   expect: { timeout: 15_000 },
   reporter: [
     ['./utils/reporter-progreso.ts'],
+    // Publica la corrida en Zephyr solo con ZEPHYR_PUBLICAR=1 y ZEPHYR_AUTH_TOKEN (ver README, "Zephyr").
+    ['./utils/reporter-zephyr.ts'],
     ['html'],
     ['junit', { outputFile: 'results.xml' }]
   ],

@@ -21,6 +21,8 @@ export class ShopifyPaymentsSettingsPage {
   readonly activarButton: Locator;
   /** Indicador de que el medio de pago Mach quedó activo */
   readonly machActivoMessage: Locator;
+  /** Aviso 'El modo de prueba está activado' del detalle de Mach stage */
+  readonly modoDePruebaActivadoMessage: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -34,7 +36,9 @@ export class ShopifyPaymentsSettingsPage {
     // Activar: mismo boton que el anterior (ver cabecera); despues de pulsarlo pasa a llamarse Desactivar
     this.activarButton = page.getByRole('button', { name: 'Activar', exact: true });
     // Indicador Activa junto al titulo del proveedor
+    // Solo en el detalle del proveedor: en el listado de Pagos, Mach stage activo en prueba dice "Modo de prueba".
     this.machActivoMessage = page.getByText('Activa', { exact: true });
+    this.modoDePruebaActivadoMessage = page.getByText('El modo de prueba está activado');
   }
 
   async goto() {
@@ -62,6 +66,24 @@ export class ShopifyPaymentsSettingsPage {
     // Si Shopify dejo cambios sin guardar, se guardan.
     const guardar = this.page.getByRole('button', { name: 'Guardar', exact: true });
     if ((await guardar.isVisible()) && (await guardar.isEnabled())) await guardar.click();
+  }
+
+  /**
+   * Activa Mach stage en Modo de prueba (verificado el 2026-12-28). Al reinstalar la app, el medio de pago queda
+   * Inactivo, con el interruptor de Modo de prueba ya encendido: alcanza con tocar Activar. El interruptor no se
+   * toca, para no apagarlo; se comprueba que el detalle quede en "Activa" y con el aviso de modo de prueba.
+   */
+  async activarMachEnModoPrueba() {
+    await this.goto();
+    await this.clickMachPaymentMethod();
+    await this.modoDePruebaToggle.waitFor({ state: 'visible' });
+    await this.clickActivar();
+    await this.machActivoMessage.waitFor({ state: 'visible', timeout: 30_000 });
+    await this.modoDePruebaActivadoMessage.waitFor({ state: 'visible', timeout: 10_000 });
+  }
+
+  async isModoDePruebaActivado(): Promise<boolean> {
+    return this.modoDePruebaActivadoMessage.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false);
   }
 
   async isMachActivoVisible(): Promise<boolean> {

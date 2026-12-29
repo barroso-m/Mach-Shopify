@@ -2,7 +2,7 @@ import { Page, TestInfo, expect } from '@playwright/test';
 import { ShopifyCheckoutPage } from '../pages/Commerce/ShopifyCheckoutPage-Commerce';
 import { MachHostedCheckoutPage } from '../pages/Commerce/MachHostedCheckoutPage-Commerce';
 import { PanelMachTransaccionesPage } from '../pages/Commerce/PanelMachTransaccionesPage-Commerce';
-import { ShopifyOrdersPage } from '../pages/Commerce/ShopifyOrdersPage-Commerce';
+import { ShopifyOrdersPage, fechaHaceHoras } from '../pages/Commerce/ShopifyOrdersPage-Commerce';
 
 /**
  * Los specs de reembolso toman "la orden mas reciente" y suponen que esta pagada y sin reembolsos, pero cada
@@ -23,8 +23,7 @@ export async function crearOrdenPagadaConMach(page: Page, panel: PanelMachTransa
 }
 
 /** Reembolso total desde el admin de Shopify (para los casos que parten de una orden ya reembolsada). */
-export async function reembolsarOrdenTotalmente(page: Page) {
-  const orders = new ShopifyOrdersPage(page);
+export async function reembolsarOrdenTotalmente(orders: ShopifyOrdersPage) {
   await orders.goto();
   await orders.clickOrder();
   await orders.clickReembolsar();
@@ -32,21 +31,48 @@ export async function reembolsarOrdenTotalmente(page: Page) {
   await orders.clickConfirmarReembolso();
 }
 
+/** Casos que solo prueban que Shopify no deje confirmar un importe invalido: no reembolsan ni gastan la orden. */
+const SOLO_VALIDA_IMPORTE = /no puede superar el total pagado|monto mayor al total|monto en cero|monto vac[ií]o o en cero/i;
+
 /**
  * Deja lista la orden que necesita el caso en curso segun su spec y su titulo:
- *  - E2E_07 (reembolso total dentro de 5 min) y E2E_10 (parcial dentro de 5 min): orden recien pagada.
- *  - E2E_08 y E2E_09 (despues de 5 min): se espera REEMBOLSO_ESPERA_5MIN_S (300 s) desde la confirmacion.
+ *  - Validaciones de importe (E07-TC-003, E09-TC-003/004, E10-TC-003/004): una orden pagada en dias anteriores, la mas
+ *    reciente. No la modifican, asi que varios casos usan la misma.
+ *  - E2E_08 y E2E_09 (despues de 5 min): una orden pagada en dias anteriores, la mas vieja de las que siguen dentro de
+ *    los 14 dias. Ya paso la ventana de 5 minutos, asi que no hace falta pagar ni esperar. Cada caso gasta la suya.
+ *  - E2E_07 y E2E_10 (dentro de 5 min): orden recien pagada.
  *  - "ya reembolsada" / "nuevamente": ademas se reembolsa por completo.
- *  - Sin orden propia: usuario de staff sin permisos y ventana de 14 dias (hace falta una orden de mas de 14 dias).
+ *  - Ventana de 14 dias: la busca el propio caso (una orden de mas de 15 dias).
+ * Si no quedan ordenes de dias anteriores se crea una, y para E2E_08 y E2E_09 se espera REEMBOLSO_ESPERA_5MIN_S (300 s).
  */
-export async function prepararOrdenParaReembolso(page: Page, panel: PanelMachTransaccionesPage, testInfo: TestInfo) {
-  const spec = testInfo.file;
+export async function prepararOrdenParaReembolso(orders: ShopifyOrdersPage, panel: PanelMachTransaccionesPage, testInfo: TestInfo) {
+  const page = orders.page;
   const titulo = testInfo.title;
-  if (/sin permiso|14 d[ií]as|todav[ií]a no est[aá] CONFIRMED/i.test(titulo)) return;
+  if (/14 d[ií]as/i.test(titulo)) return;
+  const soloValida = SOLO_VALIDA_IMPORTE.test(titulo);
+  const despuesDe5Min = /E2E_0[89]_/.test(testInfo.file);
+
+  if (soloValida || despuesDe5Min) {
+    const orden = await orders.buscarOrdenPagadaConMach({
+      // 12 dias: margen sobre los 14 de Mach. Hasta hace 12 horas: margen de sobra sobre los 5 minutos, con cualquier huso.
+      desde: fechaHaceHoras(12 * 24),
+      antesDe: fechaHaceHoras(12),
+      monto: process.env.ORDER_TOTAL_AMOUNT || undefined,
+      masViejaPrimero: !soloValida,
+    });
+    if (orden) {
+      orders.fijarOrden(orden);
+      panel.fijarPago(await orders.getIdDePago());
+      testInfo.annotations.push({ type: 'orden', description: orden.numero });
+      if (/ya reembolsada|nuevamente/i.test(titulo)) await reembolsarOrdenTotalmente(orders);
+      return;
+    }
+    console.log('[ordenes] No quedan ordenes pagadas de dias anteriores: se crea una nueva.');
+  }
+
   await crearOrdenPagadaConMach(page, panel);
-  const despuesDe5Min = /E2E_0[89]_/.test(spec);
-  if (despuesDe5Min) {
+  if (despuesDe5Min && !soloValida) {
     await page.waitForTimeout(Number(process.env.REEMBOLSO_ESPERA_5MIN_S || 300) * 1000);
   }
-  if (/ya reembolsada|nuevamente/i.test(titulo)) await reembolsarOrdenTotalmente(page);
+  if (/ya reembolsada|nuevamente/i.test(titulo)) await reembolsarOrdenTotalmente(orders);
 }

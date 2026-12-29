@@ -188,7 +188,7 @@ npm run auth:chrome    # abre Chrome con el puerto de depuración; login a mano 
 npm run auth:save      # vuelca esa sesión a playwright/.auth/session.json
 ```
 
-**En CI.** Correr `npm run auth:login` antes de los tests (necesita un Chrome instalado; con `HEADLESS=1` usa `--headless=new`), o inyectar un `session.json` generado en una máquina con pantalla desde un secret del repo. La IP de datacenter del runner sube la probabilidad de captcha, así que un runner self-hosted es más estable que uno compartido.
+**En CI.** El workflow usa un `session.json` guardado como secret (ver "Correr en CI"). Alternativa: correr `npm run auth:login` antes de los tests (necesita un Chrome instalado; con `HEADLESS=1` usa `--headless=new`), o inyectar un `session.json` generado en una máquina con pantalla desde un secret del repo. La IP de datacenter del runner sube la probabilidad de captcha, así que un runner self-hosted es más estable que uno compartido.
 
 **Seguridad:** el secret TOTP es el segundo factor completo. Va solo en el `.env` (que no se versiona) y en los secrets del CI; nunca en el repo, tickets ni capturas. Si se filtra, reconfigurar el 2FA de la cuenta y actualizar la variable. Si los códigos no coinciden con los del celular, revisar que el reloj de la máquina esté sincronizado (NTP).
 
@@ -216,14 +216,46 @@ La imagen se construye con `npm ci`, que baja paquetes del registry interno `npm
 
 ---
 
+### Correr en CI (GitHub Actions)
+
+El workflow `.github/workflows/playwright.yml` corre la suite en serie (etapa 1), sobre la imagen de Playwright con Google Chrome y pantalla virtual (xvfb):
+
+| Cuándo | Qué corre |
+|---|---|
+| Lunes a viernes, 02:00 de Chile | Pagos (`@pagos`) y reembolsos (`@reembolsos`), un job por grupo |
+| Sábados, 02:00 de Chile | Lo mismo más onboarding y desinstalación (`@onboardingydesinstalacion`, con `ALLOW_APP_UNINSTALL=1`) |
+| A mano (Actions > E2E Mach-Shopify > Run workflow) | El grupo elegido, con un filtro `--grep` opcional |
+
+No corre en push ni en PR, y nunca hay dos corridas a la vez (`concurrency`), porque la tienda y el comercio son compartidos. Los grupos corren de a uno; si uno falla, los demás corren igual. En CI hay un reintento por caso (`PW_RETRIES` lo cambia).
+
+**Secrets del repo** (Settings > Secrets and variables > Actions):
+
+- `DOTENV`: el contenido completo del `.env`. `PW_CHROMIUM_PATH` y `CHROME_PATH` no se usan en CI.
+- `SHOPIFY_SESSION_JSON_B64`: `playwright/.auth/session.json` en base64. El CI no inicia sesión en Shopify: el captcha bloquea al navegador automatizado.
+
+Para cargarlos o actualizarlos, con `gh` logueado: `npm run ci:secrets`. **Cuando vence la sesión**, el job corta en el setup con "La sesión de Shopify venció". Para renovarla: `npm run auth:login` y después `npm run ci:secrets -- --solo-sesion`.
+
+**Reportes:** el resumen de PASS/FAIL queda en la página de cada corrida. El reporte HTML, las capturas y las trazas se suben como artifacts **solo si el repo es privado**: muestran el admin y el Panel Mach, y las trazas guardan cookies y tokens.
+
+### Zephyr (proyecto MS)
+
+Los casos automatizados viven en Zephyr, en la carpeta `71255634` del proyecto MS. Cada test se vincula con su caso por el código del spec (`E03-TC-001`), a través de `zephyr-casos.json` (código -> clave de Zephyr, por ejemplo `MS-T12`). Ese archivo se versiona.
+
+- **Subir los casos:** `npm run zephyr:casos` lista lo que sale de los specs; `-- --verificar` revisa token, proyecto y carpeta sin cambiar nada; `-- --crear` crea los que faltan, con objetivo, precondición y pasos (los `test.step`, sin los de "Limpieza"). No duplica: saltea los que ya están en el mapa o en la carpeta. Si se agrega un caso nuevo a un spec, se vuelve a correr `-- --crear`.
+- **Publicar las corridas:** `utils/reporter-zephyr.ts` crea un ciclo de prueba por corrida con el resultado de cada caso (Passed, Failed, o Blocked si se salteó, con el motivo). Solo publica con `ZEPHYR_PUBLICAR=1` y `ZEPHYR_AUTH_TOKEN`: en CI están los dos (un ciclo por grupo, por ejemplo "Mach-Shopify E2E - reembolsos - <fecha>"); en local no publica salvo que se pida. Si Zephyr no responde, la corrida no falla.
+- **Token:** en Zephyr, menú del perfil > API Access Token. Va en el `.env` como `ZEPHYR_AUTH_TOKEN` (y de ahí al secret `DOTENV` con `npm run ci:secrets`).
+
 ### Comportamiento de los specs y riesgos conocidos
 
 - **Checkout**: `ShopifyCheckoutPage.goto()` arma solo el carrito (vacia y agrega 1 unidad de `COMMERCE_CHECKOUT_PRODUCT_HANDLE`), completa comprador y direccion y, con Credit card, la tarjeta de prueba (numero `1` = aprobada).
 - **Panel Mach**: cada test lo abre en su propia pestana (`abrirPanelMachEnPruebas`), asi "Volver a la tienda" actua sobre la pestana del checkout de Mach. `getEstadoTransaccion()` refresca hasta un estado final (`PANEL_MACH_ESTADO_TIMEOUT_S`, 600 s por defecto).
 - **Timeouts**: 15 min por test, 15 s por expect, 30 s por accion, 60 s por navegacion.
-- **Desinstalar la app (E2E_02)**: se bloquea salvo `ALLOW_APP_UNINSTALL=1`; borra datos de mach-stage en la tienda compartida.
-- **Onboarding (E2E_01/E2E_02)**: el backend de staging rechaza con 400 (codigo 69001) los parametros `admin_theme` e `id_token`; los locators del onboarding no estan verificados.
-- **Pendientes**: usuarios de staff (COMMERCE_STAFF_NO_PERMISSION_*), un pedido de mas de 14 dias para E2E_08 TC-002, y los locators `accesoRestringidoMessage` y `camposObligatoriosMessage`.
+- **Desinstalar la app (E2E_01/E2E_02)**: se bloquea salvo `ALLOW_APP_UNINSTALL=1`; borra datos de mach-stage en la tienda compartida y, hasta reconectarla, nadie puede pagar con Mach. Los casos terminan con la tienda conectada.
+- **Onboarding (E2E_01/E2E_02)**: solo aparece al instalar la app (Configuracion > Apps > Apps desinstaladas > mach-stage > Instalar). Abrir la app ya instalada responde 400 (`'admin_theme' is not allowed`): no es un flujo contemplado. El onboarding es una pagina aparte de Mach (`/shopify/mach/onboarding/`), no un iframe. Locators verificados el 2026-12-28, salvo la pantalla de exito.
+- **Reconectar la tienda**: `npm run onboarding:conectar` desinstala, reinstala y conecta mach-stage con las llaves del `.env` (verifica antes que sean las de staging).
+- **Ventana de 14 dias (E2E_08 TC-002, E2E_09 TC-006)**: toman sola la orden pagada con Mach mas reciente de las creadas hace mas de 15 dias (busqueda `financial_status:"paid" created_at:<fecha`). La regla la aplica Mach.
+- **Ordenes de los casos de reembolso** (`tests/helpers/ordenPagada.ts`): E2E_07 TC-001/002 y E2E_10 TC-001/002 pagan una orden nueva (necesitan estar dentro de los 5 minutos). E2E_08 TC-001/003 y E2E_09 TC-001/002 toman la orden mas vieja pagada con Mach en los ultimos 12 dias, sin reembolsos, y cada uno gasta la suya. Los que solo validan el importe (E2E_07 TC-003, E2E_09 TC-003/004, E2E_10 TC-003/004) comparten la mas reciente de dias anteriores. Si no queda ninguna, se paga una nueva y, en E2E_08 TC-001/003 y E2E_09 TC-001/002, se esperan los 5 minutos. La orden usada queda anotada en el reporte (`orden`).
+- **Transaccion en el Panel Mach**: con una orden existente, el pago se ubica buscando en "Buscar ID de pago" el ID de pago que muestra la cronologia de la orden en Shopify (Mach guarda el mismo ID). Con una orden recien creada se toma la compra mas reciente con el monto de los tests.
 
 ## 🚀 Primeros Pasos
 

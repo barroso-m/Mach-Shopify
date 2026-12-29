@@ -19,7 +19,7 @@ test.describe('MA-07 · Reembolso total después de 5 minutos', () => {
   test.beforeEach(async ({ page, context }, testInfo) => {
     shopifyOrdersPage = new ShopifyOrdersPage(page);
     panelMachTransaccionesPage = await abrirPanelMachEnPruebas(await context.newPage());
-    await prepararOrdenParaReembolso(page, panelMachTransaccionesPage, testInfo);
+    await prepararOrdenParaReembolso(shopifyOrdersPage, panelMachTransaccionesPage, testInfo);
   });
 
   /**
@@ -53,16 +53,22 @@ test.describe('MA-07 · Reembolso total después de 5 minutos', () => {
    * Precondicion: Existe una orden aprobada cuyo pago fue confirmado en el Panel Mach hace más de 14 días corridos y no tiene reembolsos previos.
    */
   test('[TC-002]: [Reembolsos] - [Camino de Error] - Validar reembolso rechazado fuera de los 14 días corridos', { tag: ['@reembolsos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'cb8c3b41-780c-49c6-9bb6-0488f1f9e4f9' } }, async () => {
-    test.skip(process.env.ORDEN_ANTIGUA_DISPONIBLE !== '1', "Necesita una orden pagada hace mas de 14 dias, que no se puede crear en el momento. Correr con ORDEN_ANTIGUA_DISPONIBLE=1 si existe.");
+    // La regla de los 14 días la aplica Mach, no el conector (desarrollo, 2026-12-28): se usa una orden ya existente
+    // pagada con Mach hace más de 15 días. Desarrollo avisó que hoy Shopify probablemente deje el reembolso pendiente
+    // en vez de rechazado: si pasa, el caso falla y es un bug a reportar.
     await test.step('En el admin de Shopify, ir a Pedidos y abrir la orden con más de 14 días desde la confirmación del pago', async () => {
-      await shopifyOrdersPage.goto();
-      await shopifyOrdersPage.clickOrder();
+      const orden = await shopifyOrdersPage.abrirOrdenPagadaConMachDeHaceMasDe(15);
+      test.info().annotations.push({ type: 'orden', description: orden });
+      panelMachTransaccionesPage.fijarPago(await shopifyOrdersPage.getIdDePago());
     });
     await test.step('Tocar Reembolsar, ingresar el monto total y confirmar', async () => {
+      const total = await shopifyOrdersPage.getMontoPagado();
       await shopifyOrdersPage.clickReembolsar();
-      await shopifyOrdersPage.fillMontoReembolso(process.env.ORDER_TOTAL_AMOUNT || '');
+      await shopifyOrdersPage.fillMontoReembolso(total);
       await shopifyOrdersPage.clickConfirmarReembolso();
-      expect(await shopifyOrdersPage.isReembolsoErrorVisible(), 'Tocar Reembolsar, ingresar el monto total y confirmar').toBe(true);
+      // Rechazado = el pago no queda reembolsado ni con un reembolso pendiente.
+      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Tocar Reembolsar, ingresar el monto total y confirmar').not.toMatch(/[Rr]eembolsado/);
+      expect(await shopifyOrdersPage.hasReembolsoPendiente(), 'Tocar Reembolsar, ingresar el monto total y confirmar').toBe(false);
     });
     await test.step('Revisar en el Panel Mach el estado de la transacción', async () => {
       await panelMachTransaccionesPage.goto();

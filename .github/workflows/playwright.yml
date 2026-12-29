@@ -1,33 +1,144 @@
-name: Playwright Tests
+name: E2E Mach-Shopify
+
+# Etapa 1: la suite corre en serie (1 worker), como en local. Ver README, "Correr en CI (GitHub Actions)".
+#
+# - Lunes a viernes a las 02:00 de Chile: pagos y reembolsos (todo menos onboarding).
+# - Sábados a las 02:00 de Chile: además onboarding y desinstalación (E01, E02), que desinstalan mach-stage en la
+#   tienda compartida. Para sacarlo, borrar el segundo cron.
+# - A mano (Actions > E2E Mach-Shopify > Run workflow): se elige el grupo y, si se quiere, un filtro.
+#
+# No corre en push ni en PR: la tienda y el comercio de Mach son compartidos con otros equipos.
+# Cron en UTC: 05:00 UTC = 02:00 en Chile con horario de verano (UTC-3); en invierno (UTC-4) pasa a la 01:00.
 on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
+  schedule:
+    - cron: '0 5 * * 1-5'
+    - cron: '0 5 * * 6'
+  workflow_dispatch:
+    inputs:
+      grupo:
+        description: 'Qué correr'
+        type: choice
+        options: [pagos-y-reembolsos, onboarding, todo]
+        default: pagos-y-reembolsos
+      filtro:
+        description: 'Filtro opcional por título o tag (--grep), por ejemplo "@reembolsos" o "TC-002"'
+        required: false
+        default: ''
+
+# Una sola corrida a la vez sobre mach-stage: la siguiente espera a que termine la anterior.
+concurrency:
+  group: mach-stage-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 jobs:
-  test:
-    timeout-minutes: 60
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      grupos: ${{ steps.armar.outputs.grupos }}
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with:
-        node-version: lts/*
-    - name: Install dependencies
-      run: npm ci
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    - name: Run Playwright tests
-      run: npx playwright test
-      env:
-        # Login automático con 2FA (ver README, "Login automático con 2FA"). Cargar como secrets del repo.
-        COMMERCE_SHOPIFY_USERNAME: ${{ secrets.COMMERCE_SHOPIFY_USERNAME }}
-        COMMERCE_SHOPIFY_PASSWORD: ${{ secrets.COMMERCE_SHOPIFY_PASSWORD }}
-        TOTP_SECRET_SHOPIFY: ${{ secrets.TOTP_SECRET_SHOPIFY }}
-        COMMERCE_SHOPIFY_STORE_PASSWORD: ${{ secrets.COMMERCE_SHOPIFY_STORE_PASSWORD }}
-    - uses: actions/upload-artifact@v4
-      if: ${{ !cancelled() }}
-      with:
-        name: playwright-report
-        path: playwright-report/
-        retention-days: 30
+      - id: armar
+        env:
+          EVENTO: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          GRUPO: ${{ inputs.grupo }}
+        run: |
+          if [ "$EVENTO" = "schedule" ]; then
+            if [ "$CRON" = "0 5 * * 6" ]; then GRUPO=todo; else GRUPO=pagos-y-reembolsos; fi
+          fi
+          case "$GRUPO" in
+            onboarding) echo 'grupos=["onboarding"]' >> "$GITHUB_OUTPUT" ;;
+            todo)       echo 'grupos=["pagos","reembolsos","onboarding"]' >> "$GITHUB_OUTPUT" ;;
+            *)          echo 'grupos=["pagos","reembolsos"]' >> "$GITHUB_OUTPUT" ;;
+          esac
+
+  # Un job por grupo, de a uno (max-parallel: 1): cada job tiene su propio límite de 6 h de GitHub,
+  # y si un grupo falla los demás corren igual.
+  e2e:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        grupo: ${{ fromJSON(needs.plan.outputs.grupos) }}
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.0-noble
+      options: --ipc=host
+    env:
+      CI: 'true'
+      # Pisan lo que venga en el secret DOTENV (dotenv no reemplaza variables ya definidas).
+      HEADLESS: '0'
+      PW_CHANNEL: chrome
+      PW_CHROMIUM_PATH: ''
+      # Publica cada grupo en Zephyr como un ciclo (necesita ZEPHYR_AUTH_TOKEN dentro del secret DOTENV).
+      ZEPHYR_PUBLICAR: '1'
+      ZEPHYR_CICLO_GRUPO: ${{ matrix.grupo }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar Google Chrome
+        run: npx playwright install --with-deps chrome
+
+      - name: Cargar el .env y la sesión de Shopify
+        env:
+          DOTENV: ${{ secrets.DOTENV }}
+          SESSION_B64: ${{ secrets.SHOPIFY_SESSION_JSON_B64 }}
+        run: |
+          if [ -z "$DOTENV" ]; then echo "::error::Falta el secret DOTENV (contenido completo del .env). Ver README, 'Correr en CI'."; exit 1; fi
+          if [ -z "$SESSION_B64" ]; then echo "::error::Falta el secret SHOPIFY_SESSION_JSON_B64 (session.json en base64). Ver README, 'Correr en CI'."; exit 1; fi
+          printf '%s\n' "$DOTENV" > .env
+          mkdir -p playwright/.auth
+          printf '%s' "$SESSION_B64" | base64 -d > playwright/.auth/session.json
+
+      - name: Correr ${{ matrix.grupo }}
+        shell: bash
+        env:
+          GRUPO: ${{ matrix.grupo }}
+          FILTRO: ${{ inputs.filtro }}
+        run: |
+          case "$GRUPO" in
+            pagos)      ARGS=(--grep @pagos) ;;
+            reembolsos) ARGS=(--grep @reembolsos) ;;
+            onboarding) ARGS=(--grep @onboardingydesinstalacion); export ALLOW_APP_UNINSTALL=1 ;;
+          esac
+          if [ -n "$FILTRO" ]; then ARGS+=(--grep "$FILTRO"); fi
+          set +e
+          xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" \
+            npx playwright test --project=chromium "${ARGS[@]}" 2>&1 | tee "corrida-ci-$GRUPO.log"
+          CODIGO=${PIPESTATUS[0]}
+          {
+            echo "### $GRUPO"
+            echo '```'
+            sed -n '/===== Resumen =====/,$p' "corrida-ci-$GRUPO.log" | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-200 | head -40
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q "La sesión de Shopify venció" "corrida-ci-$GRUPO.log"; then
+            echo "::error::La sesión de Shopify venció. Renovarla con 'npm run auth:login' y actualizar el secret SHOPIFY_SESSION_JSON_B64 (README, 'Correr en CI')."
+          fi
+          exit $CODIGO
+
+      # El reporte y las capturas muestran el admin de Shopify y el Panel Mach, y las trazas guardan cookies y
+      # tokens. En un repo público cualquiera con cuenta de GitHub puede bajar los artifacts: solo se suben si el
+      # repo es privado. En un repo público queda solo el resumen de PASS/FAIL del job.
+      - name: Subir reportes
+        if: ${{ !cancelled() && github.event.repository.private }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-${{ matrix.grupo }}
+          path: |
+            playwright-report/
+            test-results/
+            results.xml
+            corrida-ci-${{ matrix.grupo }}.log
+          retention-days: 14
+
+      - name: Borrar el .env y la sesión
+        if: ${{ always() }}
+        run: rm -f .env playwright/.auth/session.json
