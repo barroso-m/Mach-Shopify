@@ -1,4 +1,77 @@
-# Automation Web - Template
+# Mach-Shopify - Tests E2E
+
+Pruebas automatizadas de la integración entre Mach y Shopify: 32 casos de onboarding, pagos y reembolsos, sobre la tienda de staging `mach-stage`. El resultado de cada corrida se publica en Zephyr (proyecto MS).
+
+## ▶️ Cómo correr los tests
+
+Esta sección alcanza para correr la suite sin conocer el proyecto. El resto del README es para mantenerla.
+
+### La primera vez
+
+1. Instalar [Node.js](https://nodejs.org) (versión LTS, 22.6 o más), [Git](https://git-scm.com) y Google Chrome.
+2. Bajar el proyecto e instalar las dependencias:
+
+   ```bash
+   git clone https://github.com/barroso-m/Mach-Shopify.git
+   cd Mach-Shopify
+   npm install
+   ```
+
+3. Pedir el archivo `.env` (tiene las credenciales) a quien mantiene la suite y guardarlo dentro de la carpeta `Mach-Shopify`. **No subirlo al repo ni mandarlo por canales públicos.**
+4. Comprobar que esté todo listo:
+
+   ```bash
+   npm run correr revisar
+   ```
+
+### Cada vez
+
+```bash
+git pull
+npm install
+npm run correr
+```
+
+`npm run correr` pregunta qué correr, revisa que esté todo listo, renueva la sesión de Shopify si venció y pide confirmación antes de arrancar. También se le puede decir directo:
+
+| Comando | Qué corre | Cuánto tarda |
+|---|---|---|
+| `npm run correr todo` | Los 32 casos | Unas 2 horas |
+| `npm run correr pagos` | 10 casos de pagos | Cerca de 1 hora y media |
+| `npm run correr reembolsos` | 15 casos de reembolsos | Cerca de media hora |
+| `npm run correr onboarding` | 7 casos de onboarding y desinstalación | Unos 10 minutos |
+| `npm run correr E03-TC-002` | Un caso (o varios, separados por espacios) | De 1 a 25 minutos cada uno |
+
+Agregando `sin-zephyr` al final, no se publica en Zephyr: sirve para probar.
+
+### Antes de arrancar
+
+- **La tienda es compartida.** Avisar a los equipos de Jumpseller y BCI, y que nadie más la use durante la corrida.
+- **`todo` y `onboarding` desinstalan y reinstalan Mach.** Mientras tanto nadie puede pagar con Mach en esa tienda.
+- La PC no se tiene que suspender, y no hay que cerrar ni usar las ventanas de Chrome que se abren.
+
+### Cómo leer el resultado
+
+Al terminar aparece un cuadro `RESULTADO` con:
+
+- **Fallan por bugs ya conocidos:** no hay que reportarlos de nuevo. Salen de `bugs-conocidos.json`, que solo mira el código del caso: si el error es otro, el detalle está en el log.
+- **Fallas nuevas:** son las que hay que mirar. Conviene repetir el caso solo; si vuelve a fallar, abrir el reporte, que tiene el error y la captura.
+- **El ciclo de Zephyr** (por ejemplo `MS-R6`), con cada caso en Pass, Fail o Blocked (no se ejecutó).
+- **El comando para abrir el reporte.** Cada corrida queda guardada en su carpeta, dentro de `corridas/`.
+
+### Si algo no anda
+
+| Qué pasa | Qué hacer |
+|---|---|
+| Se corta antes de empezar | El mensaje dice qué falta y cómo resolverlo |
+| Aparece un captcha al iniciar sesión en Shopify | Resolverlo en la ventana de Chrome. Si insiste, esperar un rato antes de reintentar |
+| El Panel Mach no responde | Staging puede estar caído: reintentar más tarde |
+| Se cortó una corrida de `todo` u `onboarding` | Correr `npm run onboarding:conectar`, para que la tienda no quede sin Mach |
+| Se arregló un bug conocido | Sacar el caso de `bugs-conocidos.json` |
+
+---
+
+# Guía de mantenimiento
 
 Un template completo y estructurado para proyectos de automatización con **Playwright** (E2E y API testing). Utiliza este repositorio como base para clonar en nuevos proyectos y comenzar con la estructura y dependencias listas para instalar.
 
@@ -6,6 +79,7 @@ Un template completo y estructurado para proyectos de automatización con **Play
 
 ## 📋 Tabla de Contenidos
 
+- [Cómo correr los tests](#️-cómo-correr-los-tests)
 - [Descripción General](#descripción-general)
 - [Estructura del Proyecto](#estructura-del-proyecto)
 - [Instalación y Configuración](#instalación-y-configuración)
@@ -86,14 +160,14 @@ Automation.Web.Template/
 ## 🛠️ Instalación y Configuración
 
 ### Requisitos
-- **Node.js** >= 16.x
+- **Node.js** >= 22.6
 - **npm** >= 8.x
 
-### Paso 1: Clonar el Template
+### Paso 1: Clonar el proyecto
 
 ```bash
-git clone https://github.com/conexa-projects/Automation.Web.Template ./mi-proyecto
-cd mi-proyecto
+git clone https://github.com/barroso-m/Mach-Shopify.git
+cd Mach-Shopify
 ```
 
 ### Paso 2: Instalar Dependencias

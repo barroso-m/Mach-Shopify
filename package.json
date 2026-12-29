@@ -2,7 +2,11 @@
   "name": "tests",
   "version": "1.0.0",
   "main": "index.js",
+  "engines": {
+    "node": ">=22.6"
+  },
   "scripts": {
+    "correr": "node utils/correr.mjs",
     "test": "playwright test --project=chromium",
     "test:all-browsers": "playwright test",
     "test:debug": "playwright test --debug",

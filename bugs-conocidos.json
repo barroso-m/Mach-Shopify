@@ -1,0 +1,5 @@
+{
+  "E08-TC-002": "un reembolso después de los 14 días queda pendiente en Shopify en vez de rechazarse (bug-E08-TC-002-reembolso-fuera-de-14-dias-pendiente.md)",
+  "E09-TC-002": "los reembolsos parciales sucesivos quedan pendientes en Shopify aunque Mach los completó (bug-E09-TC-002-reembolsos-parciales-pendientes.md)",
+  "E09-TC-006": "mismo bug que E08-TC-002, con un reembolso parcial"
+}

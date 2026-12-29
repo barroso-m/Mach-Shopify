@@ -16,3 +16,4 @@ node_modules/
 # Documentos internos con credenciales y logs de corridas
 /Mach Shopify - Handoff QA.md
 /corrida-*.log
+/corridas/

@@ -51,6 +51,8 @@ export default defineConfig({
     // y en el Panel Mach. Se reutiliza mientras siga viva.
     storageState: STORAGE_STATE,
     trace: 'on-first-retry',
+    // La captura del momento de la falla queda en el reporte HTML.
+    screenshot: 'only-on-failure',
     actionTimeout: 30_000,
     navigationTimeout: 60_000,
     viewport: { width: 1920, height: 1080 }

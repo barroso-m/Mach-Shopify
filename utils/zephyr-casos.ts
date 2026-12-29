@@ -47,7 +47,7 @@ function leerCasos(): Caso[] {
   for (const archivo of archivos) {
     const spec = /^E2E_(\d+)_/.exec(archivo)![1];
     const fuente = fs.readFileSync(path.join(SPECS, archivo), 'utf-8');
-    const re = /\/\*\*([\s\S]*?)\*\/\s*test\(\s*'((?:[^'\\]|\\.)*)'\s*,\s*\{([\s\S]*?)\}\s*,\s*async/g;
+    const re = /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*test\(\s*'((?:[^'\\]|\\.)*)'\s*,\s*\{([\s\S]*?)\}\s*,\s*async/g;
     const encontrados = [...fuente.matchAll(re)];
     encontrados.forEach((m, i) => {
       const titulo = sinEscapes(m[2]);

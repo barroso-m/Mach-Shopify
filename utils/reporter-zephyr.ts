@@ -12,7 +12,7 @@ import path from 'path';
  * Usa la API directa (POST /testcycles y un POST /testexecutions por caso): el importador de archivos
  * (/automations/executions/custom) rechazó el formato el 2026-12-29.
  *
- * Resultado: passed -> Pass; failed o timedOut -> Fail; skipped -> Blocked (con el motivo del skip).
+ * Resultado: passed -> Pass; failed o timedOut -> Fail; skipped (con el motivo del skip) o interrupted -> Blocked.
  * Con reintentos, cuenta el último intento. El comentario lleva el error sin colores y sin query strings
  * (las URLs del admin y del onboarding traen tokens).
  *
@@ -76,7 +76,10 @@ export default class ReporterZephyr implements Reporter {
       let estado = 'Fail';
       let comentario: string | undefined;
       if (result.status === 'passed') estado = 'Pass';
-      else if (result.status === 'skipped') {
+      else if (result.status === 'interrupted') {
+        estado = 'Blocked';
+        comentario = 'La corrida se cortó mientras corría este caso.';
+      } else if (result.status === 'skipped') {
         estado = 'Blocked';
         const motivo = test.annotations.find((a) => a.type === 'skip')?.description;
         comentario = motivo ? `Bloqueado: ${motivo}` : 'No se ejecutó.';
