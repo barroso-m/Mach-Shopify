@@ -152,9 +152,7 @@ export class PanelMachTransaccionesPage {
 
   /** Lee el estado de la ultima transaccion tal cual esta ahora (el texto trae el nombre del icono: "watch_later Expirado"). */
   async leerEstadoTransaccion(): Promise<string> {
-    return this.estadoTransaccionText
-      .inputValue()
-      .catch(async () => (await this.estadoTransaccionText.textContent()) ?? '');
+    return this.estadoTransaccionText.inputValue().catch(async () => (await this.estadoTransaccionText.textContent()) ?? '');
   }
 
   /**
@@ -179,10 +177,17 @@ export class PanelMachTransaccionesPage {
   async getHistorialDevolucion(): Promise<string> {
     if (!(await this.page.getByRole('heading', { name: 'Historial de devoluciones' }).isVisible())) {
       await this.abrirDetalleTransaccion();
-      await this.page.getByRole('heading', { name: 'Historial de devoluciones' }).waitFor({ state: 'visible', timeout: 15_000 }).catch(() => {});
+      await this.page
+        .getByRole('heading', { name: 'Historial de devoluciones' })
+        .waitFor({ state: 'visible', timeout: 15_000 })
+        .catch(() => {});
     }
     // Las devoluciones cargan un instante despues del encabezado: se espera a que la tabla traiga alguna fila.
-    const leer = () => this.historialDevolucionText.allInnerTexts().then((t) => t.join('\n')).catch(() => '');
+    const leer = () =>
+      this.historialDevolucionText
+        .allInnerTexts()
+        .then((t) => t.join('\n'))
+        .catch(() => '');
     let texto = await leer();
     // Mach registra el reembolso con algo de retraso respecto de Shopify ("No tienes devoluciones por ahora"):
     // se recarga el detalle cada tanto, hasta ~90 s.
@@ -190,7 +195,10 @@ export class PanelMachTransaccionesPage {
       await this.page.waitForTimeout(5000);
       if (i % 2 === 1) {
         await this.page.reload().catch(() => {});
-        await this.page.getByRole('heading', { name: 'Historial de devoluciones' }).waitFor({ state: 'visible', timeout: 15_000 }).catch(() => {});
+        await this.page
+          .getByRole('heading', { name: 'Historial de devoluciones' })
+          .waitFor({ state: 'visible', timeout: 15_000 })
+          .catch(() => {});
       }
       texto = await leer();
     }

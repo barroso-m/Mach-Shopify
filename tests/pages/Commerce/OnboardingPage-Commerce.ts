@@ -57,8 +57,10 @@ export class OnboardingPage {
     this.reintentarButton = page.getByRole('button', { name: 'Reintentar' });
     this.successTitle = page.getByRole('heading', { name: 'Conexión completada' });
     // Se vio como texto 'Activar en Shopify'; no se verificó si es botón o enlace, así que se aceptan los dos.
-    this.activarEnShopifyButton = page.getByRole('button', { name: 'Activar en Shopify' })
-      .or(page.getByRole('link', { name: 'Activar en Shopify' })).first();
+    this.activarEnShopifyButton = page
+      .getByRole('button', { name: 'Activar en Shopify' })
+      .or(page.getByRole('link', { name: 'Activar en Shopify' }))
+      .first();
   }
 
   /** Desde la bienvenida (a la que redirige la instalación), abre el formulario de llaves. */

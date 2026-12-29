@@ -15,11 +15,11 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 const CONFIG = {
   accessKey: process.env.ZEPHYR_ACCESS_KEY, // Tu Access Key corta
   authorization: process.env.ZEPHYR_AUTH_TOKEN, // Tu Token largo
-  accountId: process.env.ZEPHYR_USER_ID,    // Tu Account ID de Jira
+  accountId: process.env.ZEPHYR_USER_ID, // Tu Account ID de Jira
   projectKey: process.env.ZEPHYR_PROJECT_KEY, // Tu Project Key (ej: OT)
   projectId: process.env.ZEPHYR_PROJECT_ID, // Tu Project ID numérico (ej: 10049)
   versionId: process.env.ZEPHYR_VERSION_ID || -1, // Optional: ID de versión en Jira, o -1 para "Unscheduled"
-  baseUrl: 'https://prod-api.zephyr4jiracloud.com/v2'
+  baseUrl: 'https://prod-api.zephyr4jiracloud.com/v2',
 };
 
 // Validar que exista el reporte
@@ -42,11 +42,10 @@ async function main() {
 
     const testCycleJson = {
       name: `Automated Run ${new Date().toISOString().split('T')[0]}`,
-      description: "Subida automática desde Playwright",
+      description: 'Subida automática desde Playwright',
       jiraProjectVersion: CONFIG.versionId,
       folderId: 34620160,
-      customFields: {
-      }
+      customFields: {},
     };
 
     // 2. CONSTRUIR EL FORM-DATA COMPLEJO
@@ -58,19 +57,18 @@ async function main() {
     // B. El Objeto JSON (testCycle)
     // EL TRUCO: La API exige que esta parte tenga content-type application/json explícito
     form.append('testCycle', JSON.stringify(testCycleJson), {
-      contentType: 'application/json'
+      contentType: 'application/json',
     });
 
     const uploadRes = await axios.post(`${CONFIG.baseUrl}${fullPath}`, form, {
       headers: {
         ...form.getHeaders(), // Esto añade 'Content-Type: multipart/form-data; boundary=...'
-        'Authorization': CONFIG.authorization,
-      }
+        Authorization: CONFIG.authorization,
+      },
     });
 
     console.log('🎉 ¡REPORTE EXITOSO!');
     console.log('📄 Respuesta de Zephyr:', uploadRes.data);
-
   } catch (error) {
     console.error('❌ Error en el proceso:', error.response?.status);
     console.error('Detalle:', JSON.stringify(error.response?.data, null, 2));

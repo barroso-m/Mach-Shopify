@@ -103,7 +103,9 @@ export class ShopifyCheckoutPage {
       await this.page.goto(`${base}/products/${handle}`);
       await this.pasarContrasenaDeLaTienda();
       // ShopifyAnalytics y el formulario se cargan despues del DOM: se espera a que alguno tenga el id.
-      const leerVariante = () => document.querySelector<HTMLInputElement>('form[action*="/cart/add"] [name="id"]')?.value || (window as any).ShopifyAnalytics?.meta?.product?.variants?.[0]?.id;
+      const leerVariante = () =>
+        document.querySelector<HTMLInputElement>('form[action*="/cart/add"] [name="id"]')?.value ||
+        (window as any).ShopifyAnalytics?.meta?.product?.variants?.[0]?.id;
       await this.page.waitForFunction(leerVariante, undefined, { timeout: 20_000 }).catch(() => {});
       const variante = await this.page.evaluate(leerVariante);
       if (!variante) throw new Error(`No se encontro la variante del producto ${handle} en su pagina.`);

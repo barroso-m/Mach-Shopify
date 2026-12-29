@@ -34,7 +34,11 @@ const CAPTURA = path.resolve(process.cwd(), 'test-results/onboarding-conectar.pn
  */
 const LLAVES_STAGING = {
   COMMERCE_VALID_SANDBOX_API_KEY: { campo: '#sandboxPublicKey', ambiente: 'Pruebas', secretId: 'e707c5d0-018f-4fd9-83c9-96c696ab8011' },
-  COMMERCE_VALID_PROD_API_KEY: { campo: '#publicKey', ambiente: 'Productivo del panel staging', secretId: 'a0e487a4-aaff-4dff-bd97-d5dd30ba0849' },
+  COMMERCE_VALID_PROD_API_KEY: {
+    campo: '#publicKey',
+    ambiente: 'Productivo del panel staging',
+    secretId: 'a0e487a4-aaff-4dff-bd97-d5dd30ba0849',
+  },
 } as const;
 
 function paso(texto: string) {
@@ -73,7 +77,11 @@ async function estaDesinstalada(page: Page): Promise<boolean> {
   // Se mira la pestaña de instaladas: si no hay ninguna desinstalada, Shopify redirige ahí desde la otra y mach-stage
   // aparece igual (verificado el 2026-12-29). Siempre hay otras apps instaladas: se espera a que la tabla cargue.
   await page.goto(`${TIENDA}/settings/apps?tab=installed`);
-  await page.getByRole('row').filter({ hasText: /mach-stage|PagoFácil|Flow/ }).first().waitFor({ state: 'visible' });
+  await page
+    .getByRole('row')
+    .filter({ hasText: /mach-stage|PagoFácil|Flow/ })
+    .first()
+    .waitFor({ state: 'visible' });
   return (await page.getByRole('row').filter({ hasText: APP }).count()) === 0;
 }
 
@@ -164,8 +172,24 @@ async function main() {
     paso('App instalada: llegó a la bienvenida de Mach.');
     await conectar(page);
 
-    const titulo = (await page.getByRole('heading').first().innerText().catch(() => '')).trim();
-    const texto = (await page.locator('main, body').first().innerText().catch(() => '')).split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 6);
+    const titulo = (
+      await page
+        .getByRole('heading')
+        .first()
+        .innerText()
+        .catch(() => '')
+    ).trim();
+    const texto = (
+      await page
+        .locator('main, body')
+        .first()
+        .innerText()
+        .catch(() => '')
+    )
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 6);
     fs.mkdirSync(path.dirname(CAPTURA), { recursive: true });
     await page.screenshot({ path: CAPTURA, fullPage: true });
     paso(`Resultado: "${titulo}"`);

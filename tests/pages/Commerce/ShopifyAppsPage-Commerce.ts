@@ -33,9 +33,13 @@ export class ShopifyAppsPage {
     // (5 elementos el 2026-12-28), así que se toma el visible.
     this.desinstalarButton = page.locator('#more-actions-uninstall-app:visible').first();
     // Confirmar dentro del modal Desinstalar mach-stage (deshabilitado hasta elegir un motivo)
-    this.confirmarDesinstalarButton = page.getByRole('dialog', { name: /Desinstalar/ }).getByRole('button', { name: 'Desinstalar', exact: true });
+    this.confirmarDesinstalarButton = page
+      .getByRole('dialog', { name: /Desinstalar/ })
+      .getByRole('button', { name: 'Desinstalar', exact: true });
     // Desplegable de motivos del modal de desinstalacion (verificado dic 2026)
-    this.motivoDesinstalacionButton = page.getByRole('dialog', { name: /Desinstalar/ }).getByRole('button', { name: 'Selecciona todas las opciones que correspondan' });
+    this.motivoDesinstalacionButton = page
+      .getByRole('dialog', { name: /Desinstalar/ })
+      .getByRole('button', { name: 'Selecciona todas las opciones que correspondan' });
     // Los motivos son checkboxes que aparecen en una lista fuera del dialogo
     this.motivoOption = page.getByRole('checkbox', { name: 'Probando varias apps' });
     // Titulo Apps (hay tambien un h2 Apps, por eso level 1)
@@ -70,7 +74,10 @@ export class ShopifyAppsPage {
     await this.motivoDesinstalacionButton.click();
     await this.motivoOption.check();
     // Se cierra la lista de motivos clickeando el titulo del modal.
-    await this.page.getByRole('dialog', { name: /Desinstalar/ }).getByRole('heading', { name: /Desinstalar/ }).click();
+    await this.page
+      .getByRole('dialog', { name: /Desinstalar/ })
+      .getByRole('heading', { name: /Desinstalar/ })
+      .click();
     await this.confirmarDesinstalarButton.click();
   }
 
@@ -89,7 +96,11 @@ export class ShopifyAppsPage {
   async isMachDesinstalada(): Promise<boolean> {
     await this.abrirPestana('installed');
     // La tabla carga después del título. Siempre hay otras apps instaladas (PagoFácil, Flow): se espera cualquiera.
-    await this.page.getByRole('row').filter({ hasText: /mach-stage|PagoFácil|Flow/ }).first().waitFor({ state: 'visible' });
+    await this.page
+      .getByRole('row')
+      .filter({ hasText: /mach-stage|PagoFácil|Flow/ })
+      .first()
+      .waitFor({ state: 'visible' });
     return (await this.page.getByRole('row').filter({ hasText: 'mach-stage' }).count()) === 0;
   }
 
@@ -99,7 +110,8 @@ export class ShopifyAppsPage {
    * Verificado el 2026-12-28.
    */
   async instalarDesdeDesinstaladas() {
-    if (!(await this.isMachDesinstalada())) throw new Error('mach-stage sigue instalada: hay que desinstalarla antes de instalarla de nuevo.');
+    if (!(await this.isMachDesinstalada()))
+      throw new Error('mach-stage sigue instalada: hay que desinstalarla antes de instalarla de nuevo.');
     await this.abrirPestana('uninstalled');
     const fila = this.page.getByRole('row').filter({ hasText: 'mach-stage' }).first();
     await fila.waitFor({ state: 'visible' });

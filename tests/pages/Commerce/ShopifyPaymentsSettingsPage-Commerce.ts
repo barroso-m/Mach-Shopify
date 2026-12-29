@@ -93,7 +93,10 @@ export class ShopifyPaymentsSettingsPage {
   }
 
   async isModoDePruebaActivado(): Promise<boolean> {
-    return this.modoDePruebaActivadoMessage.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false);
+    return this.modoDePruebaActivadoMessage.waitFor({ state: 'visible', timeout: 3000 }).then(
+      () => true,
+      () => false,
+    );
   }
 
   async isMachActivoVisible(): Promise<boolean> {

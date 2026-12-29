@@ -19,7 +19,14 @@ import path from 'path';
  * Opcionales: ZEPHYR_CICLO_NOMBRE (nombre del ciclo), ZEPHYR_CICLO_GRUPO (se agrega al nombre, por ejemplo
  * "reembolsos"), ZEPHYR_CYCLE_FOLDER_ID (carpeta de ciclos), ZEPHYR_PROJECT_KEY (MS), ZEPHYR_API_URL.
  */
-type Ejecucion = { codigo: string; testCaseKey: string; statusName: string; comment?: string; executionTime: number; actualEndDate: string };
+type Ejecucion = {
+  codigo: string;
+  testCaseKey: string;
+  statusName: string;
+  comment?: string;
+  executionTime: number;
+  actualEndDate: string;
+};
 
 const API = () => (process.env.ZEPHYR_API_URL || 'https://prod-api.zephyr4jiracloud.com/v2').replace(/\/$/, '');
 const MAPA = path.resolve(process.cwd(), 'zephyr-casos.json');
@@ -84,7 +91,13 @@ export default class ReporterZephyr implements Reporter {
         const motivo = test.annotations.find((a) => a.type === 'skip')?.description;
         comentario = motivo ? `Bloqueado: ${motivo}` : 'No se ejecutó.';
       } else {
-        const error = result.error?.message || result.errors.map((e) => e.message).filter(Boolean).join('\n') || result.status;
+        const error =
+          result.error?.message ||
+          result.errors
+            .map((e) => e.message)
+            .filter(Boolean)
+            .join('\n') ||
+          result.status;
         comentario = `${result.status === 'timedOut' ? 'Se pasó de tiempo. ' : ''}${limpiar(error)}`;
       }
       const intentos = result.retry > 0 ? ` (intento ${result.retry + 1})` : '';

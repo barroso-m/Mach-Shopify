@@ -75,7 +75,10 @@ export async function quitarEventosWebhookConector(page: Page, quitar: EventoWeb
     ? JSON.parse(fs.readFileSync(WEBHOOK_ORIGINAL, 'utf8')).eventos
     : originales;
   fs.writeFileSync(WEBHOOK_ORIGINAL, JSON.stringify({ url: URL_WEBHOOK_CONECTOR, eventos: aRestaurar }, null, 2));
-  await webhooks.editarEventos(URL_WEBHOOK_CONECTOR, aRestaurar.filter((e) => !quitar.includes(e)));
+  await webhooks.editarEventos(
+    URL_WEBHOOK_CONECTOR,
+    aRestaurar.filter((e) => !quitar.includes(e)),
+  );
   return () => restaurarWebhookConector(page);
 }
 

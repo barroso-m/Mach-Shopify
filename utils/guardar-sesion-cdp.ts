@@ -34,14 +34,23 @@ async function main() {
 
   const estado = await contexto.storageState();
   const dominios = new Set(estado.cookies.map((c) => c.domain.replace(/^\./, '')));
-  const logueadoEnShopify = estado.cookies.some((c) => c.domain.includes('shopify.com') && /master_device_id|_secure_session_id|_shopify_y/.test(c.name));
+  const logueadoEnShopify = estado.cookies.some(
+    (c) => c.domain.includes('shopify.com') && /master_device_id|_secure_session_id|_shopify_y/.test(c.name),
+  );
 
   fs.mkdirSync(path.dirname(STORAGE_STATE), { recursive: true });
   fs.writeFileSync(STORAGE_STATE, JSON.stringify(estado, null, 2));
 
   console.log(`Sesión guardada en ${STORAGE_STATE}`);
   console.log(`  cookies: ${estado.cookies.length} (dominios: ${[...dominios].join(', ') || 'ninguno'})`);
-  console.log(`  pestañas abiertas: ${contexto.pages().map((p) => p.url()).join(' | ') || 'ninguna'}`);
+  console.log(
+    `  pestañas abiertas: ${
+      contexto
+        .pages()
+        .map((p) => p.url())
+        .join(' | ') || 'ninguna'
+    }`,
+  );
   if (!logueadoEnShopify) {
     console.warn('  ⚠ No se ven cookies de sesión de Shopify: revisar que el login en esa ventana esté hecho.');
   }

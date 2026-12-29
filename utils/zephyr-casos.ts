@@ -43,7 +43,10 @@ const sinEscapes = (s: string) => s.replace(/\\(['"`\\])/g, '$1');
 /** Lee los casos de los specs E2E_*.spec.ts. */
 function leerCasos(): Caso[] {
   const casos: Caso[] = [];
-  const archivos = fs.readdirSync(SPECS).filter((f) => /^E2E_\d+_.*\.spec\.ts$/.test(f)).sort();
+  const archivos = fs
+    .readdirSync(SPECS)
+    .filter((f) => /^E2E_\d+_.*\.spec\.ts$/.test(f))
+    .sort();
   for (const archivo of archivos) {
     const spec = /^E2E_(\d+)_/.exec(archivo)![1];
     const fuente = fs.readFileSync(path.join(SPECS, archivo), 'utf-8');
@@ -55,7 +58,8 @@ function leerCasos(): Caso[] {
       if (!tc) return;
       const cuerpo = fuente.slice(m.index! + m[0].length, i + 1 < encontrados.length ? encontrados[i + 1].index : undefined);
       const doc = m[1].replace(/^\s*\*\s?/gm, '').trim();
-      const campo = (nombre: string) => new RegExp(`${nombre}:\\s*([\\s\\S]*?)(?=\\n\\S+:|$)`).exec(doc)?.[1].replace(/\s+/g, ' ').trim() ?? '';
+      const campo = (nombre: string) =>
+        new RegExp(`${nombre}:\\s*([\\s\\S]*?)(?=\\n\\S+:|$)`).exec(doc)?.[1].replace(/\s+/g, ' ').trim() ?? '';
       const pasos = [...cuerpo.matchAll(/test\.step\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g)]
         .map((p) => sinEscapes(p[2]).trim())
         .filter((p) => !/^Limpieza\b/i.test(p));
@@ -113,7 +117,14 @@ async function main() {
 
   if (modo === 'listar') {
     for (const c of casos) console.log(`  ${c.nombre}  (${c.pasos.length} pasos)`);
-    if (args.includes("--detalle")) console.log(JSON.stringify(casos.find((c) => c.codigo === args[args.indexOf("--detalle") + 1]), null, 2));
+    if (args.includes('--detalle'))
+      console.log(
+        JSON.stringify(
+          casos.find((c) => c.codigo === args[args.indexOf('--detalle') + 1]),
+          null,
+          2,
+        ),
+      );
     console.log('[zephyr] No se llamó a Zephyr. Para revisar la conexión: --verificar. Para crear: --crear.');
     return;
   }

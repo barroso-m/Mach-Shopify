@@ -79,12 +79,14 @@ async function login(page: Page) {
     await esperar(600);
     await esperarCaptchaVisible(page, 'email');
     await (await submitHabilitado(page)).click();
-    await page.waitForURL((u) => !u.pathname.startsWith('/lookup'), { timeout: 90_000 }).catch(() => {
-      throw new Error(
-        'Shopify no avanzó del paso del email (/lookup). Es su verificación anti-bots. ' +
-          'Reintentar más tarde: los intentos seguidos suben el puntaje de riesgo de la cuenta.',
-      );
-    });
+    await page
+      .waitForURL((u) => !u.pathname.startsWith('/lookup'), { timeout: 90_000 })
+      .catch(() => {
+        throw new Error(
+          'Shopify no avanzó del paso del email (/lookup). Es su verificación anti-bots. ' +
+            'Reintentar más tarde: los intentos seguidos suben el puntaje de riesgo de la cuenta.',
+        );
+      });
     console.log('[auth] Paso del email superado.');
   }
 
@@ -94,7 +96,10 @@ async function login(page: Page) {
     await otroMetodo.click();
     await page.waitForLoadState('domcontentloaded');
     await esperar(1000);
-    await page.getByRole('link', { name: /Continuar con contraseña|Continue with password/i }).first().click();
+    await page
+      .getByRole('link', { name: /Continuar con contraseña|Continue with password/i })
+      .first()
+      .click();
     await page.waitForLoadState('domcontentloaded');
     await esperar(1000);
     console.log('[auth] Elegido el método de contraseña.');

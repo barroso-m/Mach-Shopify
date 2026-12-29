@@ -1,0 +1,12 @@
+# Se formatea solo el código de la suite.
+/_referencia/
+/contextfiles/
+/specs/
+/playwright/
+/playwright-report/
+/test-results/
+/corridas/
+/.vscode/
+/.github/
+package-lock.json
+*.md

@@ -40,7 +40,10 @@ export class ShopifyOrdersPage {
     // Tabla del listado de Pedidos (es la unica de la pantalla)
     this.ordersTable = page.getByRole('table');
     // Link del pedido mas reciente: el listado viene ordenado por fecha descendente y los specs siempre abren el ultimo. El nombre es el numero (#1014)
-    this.orderLink = page.getByRole('table').getByRole('link', { name: /^#\d+$/ }).first();
+    this.orderLink = page
+      .getByRole('table')
+      .getByRole('link', { name: /^#\d+$/ })
+      .first();
     // Boton Reembolsar del encabezado del detalle del pedido
     this.reembolsarButton = page.getByRole('button', { name: 'Reembolsar', exact: true });
     // Importe de reembolso manual (pantalla /orders/<id>/refund)
@@ -115,9 +118,18 @@ export class ShopifyOrdersPage {
     await this.page.goto(url.toString());
     const enlaces = this.page.getByRole('table').getByRole('link', { name: /^#\d+$/ });
     // Sin resultados Shopify no dibuja la tabla.
-    if (!(await enlaces.first().waitFor({ state: 'visible', timeout: 20_000 }).then(() => true, () => false))) {
+    if (
+      !(await enlaces
+        .first()
+        .waitFor({ state: 'visible', timeout: 20_000 })
+        .then(
+          () => true,
+          () => false,
+        ))
+    ) {
       const { hostname } = new URL(this.page.url());
-      if (hostname !== 'admin.shopify.com') throw new Error(`La sesión de Shopify venció (la búsqueda de pedidos terminó en ${hostname}). Renovarla con "npm run auth:login".`);
+      if (hostname !== 'admin.shopify.com')
+        throw new Error(`La sesión de Shopify venció (la búsqueda de pedidos terminó en ${hostname}). Renovarla con "npm run auth:login".`);
       console.log('[ordenes] La búsqueda de pedidos pagados no devolvió ninguno.');
       return null;
     }
@@ -143,12 +155,24 @@ export class ShopifyOrdersPage {
   /** Por que la orden abierta no sirve para un caso de reembolso; undefined si sirve. */
   private async motivoDeDescarte(monto?: string): Promise<string | undefined> {
     // La cronologia (donde esta el pago) carga unos segundos despues que el resto del pedido.
-    const conMach = await this.metodoPagoText.first().waitFor({ state: 'visible', timeout: 20_000 }).then(() => true, () => false);
+    const conMach = await this.metodoPagoText
+      .first()
+      .waitFor({ state: 'visible', timeout: 20_000 })
+      .then(
+        () => true,
+        () => false,
+      );
     if (!conMach) return 'no se pago con Mach';
     // La busqueda de Shopify se actualiza con demora: puede listar como pagada una orden recien reembolsada.
     if (/reembolsado/i.test(await this.getPaymentStatusText())) return 'ya reembolsada';
     // El aviso de reembolso pendiente tarda en cargar. Sin el botón Reembolsar no queda nada por reembolsar.
-    if (!(await this.reembolsarButton.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false))) return 'sin botón Reembolsar';
+    if (
+      !(await this.reembolsarButton.waitFor({ state: 'visible', timeout: 10_000 }).then(
+        () => true,
+        () => false,
+      ))
+    )
+      return 'sin botón Reembolsar';
     if (await this.hasReembolsoPendiente()) return 'reembolso pendiente';
     if (monto && (await this.getMontoPagado()) !== monto) return 'otro monto';
     return undefined;
@@ -159,7 +183,10 @@ export class ShopifyOrdersPage {
    * que guarda Mach en el pago, y el buscador del Panel Mach lo acepta (verificado el 2026-12-29 con #1099 y #1073).
    */
   async getIdDePago(): Promise<string> {
-    const id = this.page.locator('dd').filter({ hasText: /^\s*[A-Za-z0-9]{20,30}\s*$/ }).first();
+    const id = this.page
+      .locator('dd')
+      .filter({ hasText: /^\s*[A-Za-z0-9]{20,30}\s*$/ })
+      .first();
     if (!(await id.isVisible())) await this.metodoPagoText.first().click();
     await id.waitFor({ state: 'visible', timeout: 15_000 });
     return ((await id.textContent()) ?? '').trim();
@@ -208,15 +235,11 @@ export class ShopifyOrdersPage {
   }
 
   async getPaymentStatusText(): Promise<string> {
-    return this.paymentStatusText
-      .inputValue()
-      .catch(async () => (await this.paymentStatusText.textContent()) ?? '');
+    return this.paymentStatusText.inputValue().catch(async () => (await this.paymentStatusText.textContent()) ?? '');
   }
 
   async getMetodoPagoText(): Promise<string> {
-    return this.metodoPagoText
-      .inputValue()
-      .catch(async () => (await this.metodoPagoText.textContent()) ?? '');
+    return this.metodoPagoText.inputValue().catch(async () => (await this.metodoPagoText.textContent()) ?? '');
   }
 
   /** Monto cobrado con Mach, sin separadores ("1131"), leído de "Se procesó un pago por 1.131 $ CLP en Mach stage." */
@@ -229,7 +252,11 @@ export class ShopifyOrdersPage {
 
   /** true si el pedido muestra un reembolso pendiente ("Tienes un reembolso pendiente de 831 $"). */
   async hasReembolsoPendiente(): Promise<boolean> {
-    return this.page.getByText(/reembolso pendiente/i).first().isVisible().catch(() => false);
+    return this.page
+      .getByText(/reembolso pendiente/i)
+      .first()
+      .isVisible()
+      .catch(() => false);
   }
 
   async isReembolsarButtonVisible(): Promise<boolean> {

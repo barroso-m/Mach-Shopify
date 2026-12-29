@@ -33,15 +33,36 @@ const GRUPOS = {
   todo: { que: 'todos los casos', dura: 'unas 2 horas', args: [], onboarding: true },
   pagos: { que: 'los casos de pagos', dura: 'cerca de 1 hora y media', args: ['--grep', '@pagos'], onboarding: false },
   reembolsos: { que: 'los casos de reembolsos', dura: 'cerca de media hora', args: ['--grep', '@reembolsos'], onboarding: false },
-  onboarding: { que: 'los casos de onboarding y desinstalación', dura: 'unos 10 minutos', args: ['--grep', '@onboardingydesinstalacion'], onboarding: true },
+  onboarding: {
+    que: 'los casos de onboarding y desinstalación',
+    dura: 'unos 10 minutos',
+    args: ['--grep', '@onboardingydesinstalacion'],
+    onboarding: true,
+  },
 };
 
 const OBLIGATORIAS = [
-  'COMMERCE_SHOPIFY_LOGIN_URL', 'COMMERCE_SHOPIFY_USERNAME', 'COMMERCE_SHOPIFY_PASSWORD', 'TOTP_SECRET_SHOPIFY',
-  'COMMERCE_SHOPIFY_STORE_PASSWORD', 'COMMERCE_SHOPIFY_ORDERS_URL', 'COMMERCE_SHOPIFY_APPS_URL',
-  'COMMERCE_SHOPIFY_PAYMENTS_SETTINGS_URL', 'COMMERCE_SHOPIFY_CHECKOUT_URL', 'COMMERCE_CHECKOUT_PRODUCT_HANDLE', 'COMMERCE_BUYER_EMAIL',
-  'COMMERCE_PANEL_MACH_LOGIN_URL', 'COMMERCE_PANEL_MACH_TRANSACCIONES_URL', 'COMMERCE_PANEL_MACH_USERNAME', 'COMMERCE_PANEL_MACH_PASSWORD',
-  'ORDER_TOTAL_AMOUNT', 'PARTIAL_REFUND_AMOUNT', 'PARTIAL_REFUND_AMOUNT_1', 'PARTIAL_REFUND_AMOUNT_2', 'PARTIAL_REFUND_AMOUNT_REMAINING', 'EXCESS_REFUND_AMOUNT',
+  'COMMERCE_SHOPIFY_LOGIN_URL',
+  'COMMERCE_SHOPIFY_USERNAME',
+  'COMMERCE_SHOPIFY_PASSWORD',
+  'TOTP_SECRET_SHOPIFY',
+  'COMMERCE_SHOPIFY_STORE_PASSWORD',
+  'COMMERCE_SHOPIFY_ORDERS_URL',
+  'COMMERCE_SHOPIFY_APPS_URL',
+  'COMMERCE_SHOPIFY_PAYMENTS_SETTINGS_URL',
+  'COMMERCE_SHOPIFY_CHECKOUT_URL',
+  'COMMERCE_CHECKOUT_PRODUCT_HANDLE',
+  'COMMERCE_BUYER_EMAIL',
+  'COMMERCE_PANEL_MACH_LOGIN_URL',
+  'COMMERCE_PANEL_MACH_TRANSACCIONES_URL',
+  'COMMERCE_PANEL_MACH_USERNAME',
+  'COMMERCE_PANEL_MACH_PASSWORD',
+  'ORDER_TOTAL_AMOUNT',
+  'PARTIAL_REFUND_AMOUNT',
+  'PARTIAL_REFUND_AMOUNT_1',
+  'PARTIAL_REFUND_AMOUNT_2',
+  'PARTIAL_REFUND_AMOUNT_REMAINING',
+  'EXCESS_REFUND_AMOUNT',
 ];
 const OBLIGATORIAS_ONBOARDING = ['COMMERCE_VALID_SANDBOX_API_KEY', 'COMMERCE_VALID_PROD_API_KEY'];
 
@@ -88,7 +109,10 @@ const playwright = (args, opciones) => ejecutar([PLAYWRIGHT, 'test', ...args], o
 function ubicarCaso(codigo) {
   const [, spec, tc] = /^E(\d+)-(TC-\d+)$/.exec(codigo);
   const archivo = fs.readdirSync(SPECS).find((f) => f.startsWith(`E2E_${spec}_`));
-  const linea = archivo ? fs.readFileSync(path.join(SPECS, archivo), 'utf-8').split(/\r?\n/).findIndex((l) => l.includes(`test('[${tc}]`)) + 1 : 0;
+  // El título puede estar en la misma línea que test( o en la siguiente, según el largo; Playwright ubica el test por la de test(.
+  const fuente = archivo ? fs.readFileSync(path.join(SPECS, archivo), 'utf-8') : '';
+  const inicio = fuente.search(new RegExp(`\\btest\\(\\s*['"\`]\\[${tc}\\]`));
+  const linea = inicio < 0 ? 0 : fuente.slice(0, inicio).split('\n').length;
   if (!linea) cortar(`No existe el caso ${codigo}.`, 'revisar el código en Zephyr o en tests/specs/E2E.');
   return `${archivo}:${linea}`;
 }
@@ -126,13 +150,18 @@ function buscarChrome() {
   const windows = [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]
     .filter(Boolean)
     .map((d) => path.join(d, 'Google/Chrome/Application/chrome.exe'));
-  return [...windows, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/opt/google/chrome/chrome'].some((r) => fs.existsSync(r));
+  return [...windows, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/opt/google/chrome/chrome'].some((r) =>
+    fs.existsSync(r),
+  );
 }
 
 function revisarInstalacion() {
   const [mayor, menor] = process.versions.node.split('.').map(Number);
   if (mayor < 22 || (mayor === 22 && menor < 6)) {
-    cortar(`Node ${process.versions.node} es viejo: hace falta 22.6 o más.`, 'instalar la versión LTS de https://nodejs.org y abrir una consola nueva.');
+    cortar(
+      `Node ${process.versions.node} es viejo: hace falta 22.6 o más.`,
+      'instalar la versión LTS de https://nodejs.org y abrir una consola nueva.',
+    );
   }
   if (!fs.existsSync(PLAYWRIGHT)) cortar('Faltan las dependencias.', 'correr: npm install');
   ok(`Node ${process.versions.node} y dependencias`);
@@ -140,7 +169,10 @@ function revisarInstalacion() {
 
 async function revisarEntorno({ conOnboarding, zephyr }) {
   if (!fs.existsSync('.env')) {
-    cortar('Falta el archivo .env, con las credenciales.', 'pedírselo a quien mantiene la suite y guardarlo en la carpeta del proyecto. No se sube al repo.');
+    cortar(
+      'Falta el archivo .env, con las credenciales.',
+      'pedírselo a quien mantiene la suite y guardarlo en la carpeta del proyecto. No se sube al repo.',
+    );
   }
   process.loadEnvFile('.env');
   const faltan = [...OBLIGATORIAS, ...(conOnboarding ? OBLIGATORIAS_ONBOARDING : []), ...(zephyr ? ['ZEPHYR_AUTH_TOKEN'] : [])].filter(
@@ -159,12 +191,21 @@ async function revisarEntorno({ conOnboarding, zephyr }) {
   const estado = await fetch(`${api}/testcycles?projectKey=${proyecto}&maxResults=1`, {
     headers: { Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}` },
     signal: AbortSignal.timeout(30_000),
-  }).then((r) => r.status, () => 0);
+  }).then(
+    (r) => r.status,
+    () => 0,
+  );
   if (estado === 401 || estado === 403) {
-    cortar('Zephyr no acepta el token.', 'generar otro en Zephyr (menú del perfil > API Access Token) y ponerlo en ZEPHYR_AUTH_TOKEN, dentro del .env.');
+    cortar(
+      'Zephyr no acepta el token.',
+      'generar otro en Zephyr (menú del perfil > API Access Token) y ponerlo en ZEPHYR_AUTH_TOKEN, dentro del .env.',
+    );
   }
   if (estado !== 200) {
-    cortar(`Zephyr no responde (${estado || 'sin conexión'}).`, 'revisar internet y reintentar, o correr sin publicar agregando sin-zephyr al final del comando.');
+    cortar(
+      `Zephyr no responde (${estado || 'sin conexión'}).`,
+      'revisar internet y reintentar, o correr sin publicar agregando sin-zephyr al final del comando.',
+    );
   }
   ok(`Zephyr (proyecto ${proyecto})`);
 }
@@ -175,10 +216,15 @@ async function revisarSesion() {
   const probar = () => playwright(['--project=setup', '--reporter=line'], { mostrar: false, env: { ZEPHYR_PUBLICAR: '' } });
   let r = await probar();
   if (r.codigo !== 0 && /La sesión de Shopify venció|No existe .*session/.test(r.salida)) {
-    console.log('  … La sesión de Shopify venció o no existe. Se inicia una nueva: no toques la ventana de Chrome, salvo que aparezca un captcha.');
+    console.log(
+      '  … La sesión de Shopify venció o no existe. Se inicia una nueva: no toques la ventana de Chrome, salvo que aparezca un captcha.',
+    );
     const login = await ejecutar(['--experimental-strip-types', '--no-warnings', 'utils/login-shopify-cdp.ts']);
     if (login.codigo !== 0) {
-      cortar('No se pudo iniciar sesión en Shopify.', 'esperar unos minutos y correr: npm run auth:login. Si vuelve a fallar, ver "Paso 5" del README.');
+      cortar(
+        'No se pudo iniciar sesión en Shopify.',
+        'esperar unos minutos y correr: npm run auth:login. Si vuelve a fallar, ver "Paso 5" del README.',
+      );
     }
     r = await probar();
   }
@@ -188,7 +234,10 @@ async function revisarSesion() {
   }
   ok('Sesión de Shopify');
   if (/No se pudo iniciar sesión en el Panel Mach/.test(r.salida)) {
-    cortar('El Panel Mach de staging no responde o no deja entrar.', 'abrir https://pay-staging.somosmach.com. Si está caído, reintentar más tarde; si anda, revisar usuario y contraseña en el .env.');
+    cortar(
+      'El Panel Mach de staging no responde o no deja entrar.',
+      'abrir https://pay-staging.somosmach.com. Si está caído, reintentar más tarde; si anda, revisar usuario y contraseña en el .env.',
+    );
   }
   ok('Panel Mach');
 }
@@ -197,10 +246,12 @@ async function confirmar({ que, dura, conOnboarding, zephyr }) {
   console.log(`\nSe van a correr ${que} (${dura}).`);
   console.log(zephyr ? '  · El resultado se publica en Zephyr, en un ciclo nuevo.' : '  · El resultado no se publica en Zephyr.');
   console.log('  · La tienda mach-stage es compartida: que nadie más la use mientras tanto (Jumpseller, BCI u otra persona de QA).');
-  if (conOnboarding) console.log('  · ATENCIÓN: se desinstala y reinstala Mach varias veces. Mientras tanto nadie puede pagar con Mach en esa tienda.');
+  if (conOnboarding)
+    console.log('  · ATENCIÓN: se desinstala y reinstala Mach varias veces. Mientras tanto nadie puede pagar con Mach en esa tienda.');
   console.log('  · No cierres las ventanas de Chrome que se abren ni dejes que la PC se suspenda.');
   const r = await preguntar('\n¿Arranco? Escribí si y apretá Enter: ');
-  if (!['si', 'sí', 's'].includes(r)) cortar('No se corrió nada.', 'para arrancar, escribir si cuando pregunta (o agregar si al final del comando).');
+  if (!['si', 'sí', 's'].includes(r))
+    cortar('No se corrió nada.', 'para arrancar, escribir si cuando pregunta (o agregar si al final del comando).');
 }
 
 function resumir({ salida, carpeta, zephyr, conOnboarding, cortada, codigo }) {
@@ -226,14 +277,18 @@ function resumir({ salida, carpeta, zephyr, conOnboarding, cortada, codigo }) {
     for (const c of nuevas) console.log(`  · ${c}   (para repetirlo solo: npm run correr ${c})`);
   }
   if (arreglados.length) {
-    console.log(`\nPasaron casos que fallaban por un bug conocido: ${arreglados.join(', ')}. Si el bug se arregló, sacarlos de bugs-conocidos.json.`);
+    console.log(
+      `\nPasaron casos que fallaban por un bug conocido: ${arreglados.join(', ')}. Si el bug se arregló, sacarlos de bugs-conocidos.json.`,
+    );
   }
   if (!cortada && !nuevas.length && pasaron.length) console.log('\nNo hay fallas nuevas.');
   if (!pasaron.length && !fallaron.length) console.log('\nNo llegó a correr ningún caso. El motivo está más arriba y en el log.');
 
   console.log('');
   if (ciclo) {
-    console.log(`Zephyr:  proyecto MS > Test Cycles > ${ciclo[1]}${ciclo[2] === ciclo[3] ? '' : ` (se subieron ${ciclo[2]} de ${ciclo[3]} casos)`}`);
+    console.log(
+      `Zephyr:  proyecto MS > Test Cycles > ${ciclo[1]}${ciclo[2] === ciclo[3] ? '' : ` (se subieron ${ciclo[2]} de ${ciclo[3]} casos)`}`,
+    );
   } else if (zephyr) console.log('Zephyr:  no se publicó. El motivo está en el log, en las líneas [zephyr].');
   console.log(`Reporte: npx playwright show-report "${path.join(carpeta, 'reporte')}"`);
   console.log(`Log:     ${path.join(carpeta, 'salida.log')}`);

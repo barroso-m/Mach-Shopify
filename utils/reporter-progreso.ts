@@ -72,7 +72,12 @@ export default class ReporterProgreso implements Reporter {
       marca = '✘ FAIL';
       this.fallidos.push(`${cod}: ${this.limpiar(r.error?.message ?? '')}`);
     }
-    const detalle = r.status === 'skipped' ? `\n      motivo: ${motivo}` : r.status === 'passed' ? '' : `\n      error: ${this.limpiar(r.error?.message ?? '')}`;
+    const detalle =
+      r.status === 'skipped'
+        ? `\n      motivo: ${motivo}`
+        : r.status === 'passed'
+          ? ''
+          : `\n      error: ${this.limpiar(r.error?.message ?? '')}`;
     this.linea(`[${this.hora()}] ${marca} (${min} min) ${nombre}${detalle}`);
     const lentos = this.pasosDelTest.get(test);
     if (lentos?.length) this.linea(`      tiempos: ${lentos.join(' | ')}`);

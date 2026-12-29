@@ -45,9 +45,7 @@ setup('la sesión de Shopify está viva', async ({ page }) => {
   await setup.step('Iniciar sesión en el Panel Mach', async () => {
     // Si ya hay token lo reutiliza; si no, se loguea con las credenciales del .env (sin 2FA).
     // No es bloqueante: los tests que usan el panel reintentan el login con el mismo helper.
-    await abrirPanelMachEnPruebas(page).catch((e) =>
-      console.warn(`[auth.setup] No se pudo iniciar sesión en el Panel Mach: ${e.message}`),
-    );
+    await abrirPanelMachEnPruebas(page).catch((e) => console.warn(`[auth.setup] No se pudo iniciar sesión en el Panel Mach: ${e.message}`));
   });
 
   await setup.step('Restaurar el webhook del conector si una corrida anterior lo dejó editado', async () => {

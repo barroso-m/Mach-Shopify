@@ -2,12 +2,7 @@ import { Page, Locator } from '@playwright/test';
 
 /** Eventos de transacciones que ofrece el formulario de webhooks del Panel Mach. */
 export type EventoWebhook =
-  | 'Pago completado'
-  | 'Pago expirado'
-  | 'Pago reversado'
-  | 'Pago fallido'
-  | 'Reembolso completado'
-  | 'Reembolso fallido';
+  'Pago completado' | 'Pago expirado' | 'Pago reversado' | 'Pago fallido' | 'Reembolso completado' | 'Reembolso fallido';
 
 /**
  * Page object de PanelMachWebhooks (Commerce).
@@ -85,7 +80,14 @@ export class PanelMachWebhooksPage {
 
     await this.tarjeta(urlWebhook).getByRole('button', { name: 'Editar' }).click();
     await this.editarTitle.waitFor({ state: 'visible' });
-    const todos: EventoWebhook[] = ['Pago completado', 'Pago expirado', 'Pago reversado', 'Pago fallido', 'Reembolso completado', 'Reembolso fallido'];
+    const todos: EventoWebhook[] = [
+      'Pago completado',
+      'Pago expirado',
+      'Pago reversado',
+      'Pago fallido',
+      'Reembolso completado',
+      'Reembolso fallido',
+    ];
     for (const evento of todos) {
       const opcion = this.eventoOption(evento);
       const seleccionado = (await opcion.getAttribute('aria-selected')) === 'true';
@@ -97,7 +99,9 @@ export class PanelMachWebhooksPage {
 
     const resultado = await this.leerEventosActivos(urlWebhook);
     if (resultado.length !== deseados.size || !resultado.every((e) => deseados.has(e))) {
-      throw new Error(`El webhook ${urlWebhook} no quedó con los eventos esperados. Esperado: [${eventos.join(', ')}]. Quedó: [${resultado.join(', ')}].`);
+      throw new Error(
+        `El webhook ${urlWebhook} no quedó con los eventos esperados. Esperado: [${eventos.join(', ')}]. Quedó: [${resultado.join(', ')}].`,
+      );
     }
   }
 }

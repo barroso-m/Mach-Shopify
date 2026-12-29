@@ -44,7 +44,7 @@ export default defineConfig({
     // Publica la corrida en Zephyr solo con ZEPHYR_PUBLICAR=1 y ZEPHYR_AUTH_TOKEN (ver README, "Zephyr").
     ['./utils/reporter-zephyr.ts'],
     ['html'],
-    ['junit', { outputFile: 'results.xml' }]
+    ['junit', { outputFile: 'results.xml' }],
   ],
   use: {
     // Sesión que genera el proyecto "setup" (tests/auth.setup.ts): login en Shopify con 2FA por TOTP
@@ -55,7 +55,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     actionTimeout: 30_000,
     navigationTimeout: 60_000,
-    viewport: { width: 1920, height: 1080 }
+    viewport: { width: 1920, height: 1080 },
   },
 
   projects: [
@@ -70,7 +70,7 @@ export default defineConfig({
       dependencies: AUTH_SETUP,
       use: CHROME,
     },
-    
+
     {
       name: 'firefox',
       dependencies: AUTH_SETUP,
