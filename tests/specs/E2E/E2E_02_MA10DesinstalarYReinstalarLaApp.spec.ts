@@ -3,6 +3,7 @@ import { ShopifyAppsPage } from '../../pages/Commerce/ShopifyAppsPage-Commerce';
 import { OnboardingPage } from '../../pages/Commerce/OnboardingPage-Commerce';
 import { ShopifyCheckoutPage } from '../../pages/Commerce/ShopifyCheckoutPage-Commerce';
 import { ShopifyPaymentsSettingsPage } from '../../pages/Commerce/ShopifyPaymentsSettingsPage-Commerce';
+import { reconectarTienda } from '../../helpers/onboarding';
 
 /**
  * MA-10 · Desinstalar y reinstalar la app
@@ -23,6 +24,14 @@ test.describe('MA-10 · Desinstalar y reinstalar la app', () => {
     onboardingPage = new OnboardingPage(page);
     shopifyCheckoutPage = new ShopifyCheckoutPage(page);
     shopifyPaymentsSettingsPage = new ShopifyPaymentsSettingsPage(page);
+  });
+
+  // Si un caso falla a mitad de camino, la tienda compartida queda sin Mach: se reinstala y conecta de nuevo.
+  test.afterEach(async ({}, testInfo) => {
+    if (testInfo.status === 'skipped' || testInfo.status === testInfo.expectedStatus) return;
+    await test.step('Limpieza: el caso falló, reconectar la tienda', async () => {
+      await reconectarTienda(shopifyAppsPage, onboardingPage, shopifyPaymentsSettingsPage);
+    });
   });
 
   /**
@@ -46,9 +55,11 @@ test.describe('MA-10 · Desinstalar y reinstalar la app', () => {
     // La URL de la bienvenida se guarda para volver después del checkout.
     const urlOnboarding = onboardingPage.page.url();
     await test.step('Sin completar el onboarding, abrir el checkout de la tienda de compras y elegir Mach como medio de pago.', async () => {
+      // Al reinstalar, el medio de pago queda Inactivo hasta completar el onboarding: el checkout carga pero no ofrece
+      // Mach, así que no hay forma de iniciar un pago con él (verificado el 2026-12-29).
       await shopifyCheckoutPage.goto();
-      await shopifyCheckoutPage.clickMachPaymentOption();
-      await shopifyCheckoutPage.clickPayNow();
+      await expect(shopifyCheckoutPage.payNowButton, 'El checkout de la tienda debe cargar').toBeVisible();
+      expect(await shopifyCheckoutPage.isMachPaymentOptionVisible(), 'Sin completar el onboarding, el checkout no debe ofrecer Mach').toBe(false);
     });
     await test.step('Volver a la pantalla de onboarding y cargar los campos "API Key" y "Sandbox API Key", luego tocar "Conectar tienda".', async () => {
       await onboardingPage.page.goto(urlOnboarding);

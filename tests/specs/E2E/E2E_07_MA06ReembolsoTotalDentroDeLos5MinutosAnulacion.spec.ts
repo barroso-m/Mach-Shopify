@@ -44,7 +44,9 @@ test.describe('MA-06 · Reembolso total dentro de los 5 minutos (anulación)', (
     await test.step('Ir al Panel Mach, con el switch en Pruebas, a Historial de transacciones, y ubicar la transacción correspondiente a la orden', async () => {
       await panelMachTransaccionesPage.goto();
       await panelMachTransaccionesPage.clickPruebasSwitch();
-      expect(await panelMachTransaccionesPage.getHistorialDevolucion(), 'Ir al Panel Mach, con el switch en Pruebas, a Historial de transacciones, y ubicar la transacción correspondiente a la orden').toContain('Completado');
+      // Una anulación deja el pago "Reversado"; una devolución común lo deja "Confirmado", con una fila en el Historial de devoluciones.
+      await panelMachTransaccionesPage.esperarEstadoTransaccion('Reversado', 120_000).catch(() => {});
+      expect(await panelMachTransaccionesPage.leerEstadoTransaccion(), 'Ir al Panel Mach, con el switch en Pruebas, a Historial de transacciones, y ubicar la transacción correspondiente a la orden').toContain('Reversado');
     });
   });
 

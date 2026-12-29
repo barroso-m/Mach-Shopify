@@ -3,6 +3,7 @@ import { faker } from '@faker-js/faker';
 import { OnboardingPage } from '../../pages/Commerce/OnboardingPage-Commerce';
 import { ShopifyAppsPage } from '../../pages/Commerce/ShopifyAppsPage-Commerce';
 import { ShopifyPaymentsSettingsPage } from '../../pages/Commerce/ShopifyPaymentsSettingsPage-Commerce';
+import { reconectarTienda } from '../../helpers/onboarding';
 
 /**
  * MA-01 · Onboarding: llaves válidas, inválidas y de ambiente cruzado
@@ -37,6 +38,12 @@ test.describe('MA-01 · Onboarding: llaves válidas, inválidas y de ambiente cr
   // a activar en Modo de prueba para no dejar la tienda compartida sin Mach.
   test.afterEach(async ({}, testInfo) => {
     if (testInfo.status === 'skipped' || /TC-005/.test(testInfo.title)) return;
+    if (testInfo.status !== testInfo.expectedStatus) {
+      await test.step('Limpieza: el caso falló, reconectar la tienda', async () => {
+        await reconectarTienda(shopifyAppsPage, onboardingPage, shopifyPaymentsSettingsPage);
+      });
+      return;
+    }
     await test.step('Limpieza: activar Mach stage en Modo de prueba', async () => {
       await shopifyPaymentsSettingsPage.activarMachEnModoPrueba();
     });

@@ -167,13 +167,26 @@ export class ShopifyCheckoutPage {
 
   async clickAlternativePaymentOption() {
     await this.asegurarCheckout();
+    // Sin Mach, la tarjeta es el único medio: el checkout la muestra elegida, sin opciones para tocar (2026-12-29).
+    if (await this.esTarjetaElUnicoMedio()) return;
     await this.alternativePaymentOption.click();
+  }
+
+  /** true si el checkout muestra los campos de tarjeta sin el radio "Credit card" (no hay otro medio para elegir). */
+  private async esTarjetaElUnicoMedio(): Promise<boolean> {
+    const fin = Date.now() + 20_000;
+    while (Date.now() < fin) {
+      if (await this.alternativePaymentOption.isVisible()) return false;
+      if (await this.cardNumberInput.isVisible().catch(() => false)) return true;
+      await this.page.waitForTimeout(500);
+    }
+    return false;
   }
 
   async clickCompletarCompra() {
     await this.asegurarCheckout();
     // Con Credit card elegida hay que cargar la tarjeta; sus iframes tardan unos segundos en aparecer.
-    if (await this.alternativePaymentOption.isChecked()) {
+    if ((await this.esTarjetaElUnicoMedio()) || (await this.alternativePaymentOption.isChecked())) {
       await this.cardNumberInput.waitFor({ state: 'visible', timeout: 15_000 });
       await this.completarTarjetaDePrueba();
     }

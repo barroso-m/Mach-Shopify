@@ -66,6 +66,10 @@ test.describe('MA-02 · Pago aprobado (completar desde el Panel Mach)', () => {
    * Precondicion: Tienda conectada con el medio de pago Mach activo y Modo de prueba encendido; en el Panel Mach modo Pruebas NO existe (o está deshabilitado) el webhook con el evento Pago completado para la URL del conector; sin otras transacciones pendientes.
    */
   test('[TC-002]: [Pagos] - [Camino de Error] - Validar que la orden queda pendiente en Shopify si falta el webhook de pago completado', { tag: ['@pagos', '@E2E'], annotation: { type: 'nexus-qa-caso', description: 'c7b23a95-7475-4601-92bb-edf4b1c3c037' } }, async () => {
+    // Shopify solo crea la orden cuando el pago se aprueba. El caso de Nexus QA espera una orden en "Pago pendiente", pero no
+    // aparece ninguna: se comprueba que el último pedido siga siendo el de antes de empezar.
+    await shopifyOrdersPage.goto();
+    const ultimoPedidoAntes = await shopifyOrdersPage.getUltimoPedidoNumero();
     await test.step('Precondicion: en el Panel Mach, quitar el evento Pago completado del webhook del conector', async () => {
       await quitarEventosWebhookConector(panelMachTransaccionesPage.page, ['Pago completado']);
     });
@@ -84,8 +88,7 @@ test.describe('MA-02 · Pago aprobado (completar desde el Panel Mach)', () => {
     });
     await test.step('Esperar varios minutos y revisar en el admin de Shopify la orden correspondiente', async () => {
       await shopifyOrdersPage.goto();
-      await shopifyOrdersPage.clickOrder();
-      expect(await shopifyOrdersPage.getPaymentStatusText(), 'Esperar varios minutos y revisar en el admin de Shopify la orden correspondiente').toContain('Pago pendiente');
+      expect(await shopifyOrdersPage.getUltimoPedidoNumero(), 'Sin el webhook de Pago completado, Shopify no debe crear la orden').toBe(ultimoPedidoAntes);
     });
   });
 

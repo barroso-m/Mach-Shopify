@@ -147,6 +147,8 @@ export class ShopifyOrdersPage {
     if (!conMach) return 'no se pago con Mach';
     // La busqueda de Shopify se actualiza con demora: puede listar como pagada una orden recien reembolsada.
     if (/reembolsado/i.test(await this.getPaymentStatusText())) return 'ya reembolsada';
+    // El aviso de reembolso pendiente tarda en cargar. Sin el botón Reembolsar no queda nada por reembolsar.
+    if (!(await this.reembolsarButton.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false))) return 'sin botón Reembolsar';
     if (await this.hasReembolsoPendiente()) return 'reembolso pendiente';
     if (monto && (await this.getMontoPagado()) !== monto) return 'otro monto';
     return undefined;

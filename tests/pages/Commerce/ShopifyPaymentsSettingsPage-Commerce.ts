@@ -57,12 +57,22 @@ export class ShopifyPaymentsSettingsPage {
    */
   async toggleModoDePrueba() {
     await this.modoDePruebaToggle.waitFor({ state: 'visible' });
-    if (await this.activarButton.isVisible()) await this.activarButton.click();
+    await this.activarSiHaceFalta();
+  }
+
+  /**
+   * Toca Activar y espera a que pase a decir Desactivar. Mientras Shopify procesa el click, el boton sigue visible pero
+   * deshabilitado: sin esta espera, un segundo click quedaba trabado 30 s (E02-TC-001, 2026-12-29).
+   */
+  private async activarSiHaceFalta() {
+    if (!(await this.activarButton.isVisible())) return;
+    await this.activarButton.click();
+    await this.page.getByRole('button', { name: 'Desactivar', exact: true }).waitFor({ state: 'visible' });
   }
 
   async clickActivar() {
     // Ya quedo activado con el click anterior; si por algun motivo no, se activa ahora.
-    if (await this.activarButton.isVisible()) await this.activarButton.click();
+    await this.activarSiHaceFalta();
     // Si Shopify dejo cambios sin guardar, se guardan.
     const guardar = this.page.getByRole('button', { name: 'Guardar', exact: true });
     if ((await guardar.isVisible()) && (await guardar.isEnabled())) await guardar.click();

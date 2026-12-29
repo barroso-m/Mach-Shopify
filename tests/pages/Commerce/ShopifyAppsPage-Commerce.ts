@@ -74,15 +74,23 @@ export class ShopifyAppsPage {
     await this.confirmarDesinstalarButton.click();
   }
 
-  /** true si mach-stage figura en la pestaña Apps desinstaladas (verificado el 2026-12-28). */
-  async isMachDesinstalada(): Promise<boolean> {
+  /** Abre el listado de Apps en la pestaña dada. */
+  private async abrirPestana(pestana: 'installed' | 'uninstalled') {
     const base = new URL(process.env.COMMERCE_SHOPIFY_APPS_URL || 'https://admin.shopify.com/store/mach-stage/settings/apps');
-    base.searchParams.set('tab', 'uninstalled');
+    base.searchParams.set('tab', pestana);
     await this.page.goto(base.toString());
     await this.pageTitle.waitFor({ state: 'visible' });
-    // isVisible() no espera: la tabla carga después del título, así que se espera la fila hasta 15 s.
-    return this.page.getByRole('row').filter({ hasText: 'mach-stage' }).first()
-      .waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false);
+  }
+
+  /**
+   * true si mach-stage no figura entre las apps instaladas. No se mira la pestaña de desinstaladas: cuando no hay
+   * ninguna, Shopify redirige a la de instaladas y mach-stage aparece igual (verificado el 2026-12-29).
+   */
+  async isMachDesinstalada(): Promise<boolean> {
+    await this.abrirPestana('installed');
+    // La tabla carga después del título. Siempre hay otras apps instaladas (PagoFácil, Flow): se espera cualquiera.
+    await this.page.getByRole('row').filter({ hasText: /mach-stage|PagoFácil|Flow/ }).first().waitFor({ state: 'visible' });
+    return (await this.page.getByRole('row').filter({ hasText: 'mach-stage' }).count()) === 0;
   }
 
   /**
@@ -91,8 +99,10 @@ export class ShopifyAppsPage {
    * Verificado el 2026-12-28.
    */
   async instalarDesdeDesinstaladas() {
-    if (!(await this.isMachDesinstalada())) throw new Error('mach-stage no figura en Apps desinstaladas: no se puede instalar.');
+    if (!(await this.isMachDesinstalada())) throw new Error('mach-stage sigue instalada: hay que desinstalarla antes de instalarla de nuevo.');
+    await this.abrirPestana('uninstalled');
     const fila = this.page.getByRole('row').filter({ hasText: 'mach-stage' }).first();
+    await fila.waitFor({ state: 'visible' });
     // "Instalar" (<s-internal-button data-component-name="admin-app-index-install">) vive oculto dentro del menú "…"
     // de la fila: se abre el menú y se toca la opción visible.
     const instalar = this.page.locator('[data-component-name="admin-app-index-install"]:visible').first();

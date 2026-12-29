@@ -70,11 +70,11 @@ async function sesionViva(page: Page) {
 }
 
 async function estaDesinstalada(page: Page): Promise<boolean> {
-  await page.goto(`${TIENDA}/settings/apps?tab=uninstalled`);
-  await page.getByRole('heading', { name: 'Apps', level: 1 }).waitFor({ state: 'visible' });
-  // isVisible() no espera: la tabla carga después del título, así que se espera la fila hasta 15 s.
-  const fila = page.getByRole('row').filter({ hasText: APP }).first();
-  return fila.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false);
+  // Se mira la pestaña de instaladas: si no hay ninguna desinstalada, Shopify redirige ahí desde la otra y mach-stage
+  // aparece igual (verificado el 2026-12-29). Siempre hay otras apps instaladas: se espera a que la tabla cargue.
+  await page.goto(`${TIENDA}/settings/apps?tab=installed`);
+  await page.getByRole('row').filter({ hasText: /mach-stage|PagoFácil|Flow/ }).first().waitFor({ state: 'visible' });
+  return (await page.getByRole('row').filter({ hasText: APP }).count()) === 0;
 }
 
 async function desinstalar(page: Page) {

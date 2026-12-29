@@ -1,7 +1,7 @@
 import { Page, Locator } from '@playwright/test';
 
 /** Estados finales de una transaccion en el Historial: mientras no llegue a uno, sigue pendiente. */
-const ESTADOS_FINALES = /Confirmado|Expirado|Fallido|COMPLETED|Rechazado|Cancelado/i;
+const ESTADOS_FINALES = /Confirmado|Reversado|Expirado|Fallido|COMPLETED|Rechazado|Cancelado/i;
 
 /**
  * Page object de PanelMachTransacciones (Commerce).
@@ -199,7 +199,8 @@ export class PanelMachTransaccionesPage {
 
   async isTransaccionVisible(): Promise<boolean> {
     try {
-      await this.transaccionRow.waitFor({ state: 'visible', timeout: 3000 });
+      // Recién abierto el panel, la lista puede tardar más que unos segundos (E05-TC-002 falló con 3 s).
+      await this.transaccionRow.waitFor({ state: 'visible', timeout: 30_000 });
       return true;
     } catch {
       return false;
@@ -213,7 +214,7 @@ export class PanelMachTransaccionesPage {
   async esperarEstadoTransaccion(estado: string, timeoutMs = 60_000) {
     const fin = Date.now() + timeoutMs;
     while (Date.now() < fin) {
-      if ((await this.getEstadoTransaccion().catch(() => '')).includes(estado)) return;
+      if ((await this.leerEstadoTransaccion().catch(() => '')).includes(estado)) return;
       await this.clickActualizar();
       await this.page.waitForTimeout(3000);
     }

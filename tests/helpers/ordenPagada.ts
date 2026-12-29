@@ -22,6 +22,42 @@ export async function crearOrdenPagadaConMach(page: Page, panel: PanelMachTransa
   expect(await checkout.isThankYouMessageVisible(), 'Precondicion: el comprador debe volver a la tienda con la orden creada').toBe(true);
 }
 
+/**
+ * Orden recien pagada, para los casos de "dentro de los 5 minutos" (E07 y E10). Mach muestra "Confirmado" unos 5 minutos
+ * despues de completar el pago, y ahi la anulacion ya no corresponde: en vez de esperarlo, se espera a que Shopify cree la
+ * orden (llega con el webhook de Pago completado, sin que el comprador vuelva a la tienda). La orden y su pago quedan fijados.
+ */
+async function crearOrdenRecienPagadaConMach(orders: ShopifyOrdersPage, panel: PanelMachTransaccionesPage): Promise<string> {
+  const page = orders.page;
+  const checkout = new ShopifyCheckoutPage(page);
+  const mach = new MachHostedCheckoutPage(page);
+  const admin = new ShopifyOrdersPage(await page.context().newPage());
+  try {
+    await admin.goto();
+    const anterior = await admin.getUltimoPedidoNumero();
+    await checkout.clickMachPaymentOption();
+    await checkout.clickPayNow();
+    expect(await mach.isPaymentPageVisible(), 'Precondicion: el checkout de Mach debe abrirse').toBe(true);
+    await panel.goto();
+    await panel.clickCompletarPagosPendientes();
+    const fin = Date.now() + 180_000;
+    let numero = anterior;
+    while (numero === anterior && Date.now() < fin) {
+      await page.waitForTimeout(5000);
+      await admin.goto();
+      numero = await admin.getUltimoPedidoNumero();
+    }
+    expect(numero, 'Precondicion: Shopify debe crear la orden al completar el pago').not.toBe(anterior);
+    await admin.clickOrder();
+    await admin.page.waitForURL(/\/orders\/\d+/);
+    orders.fijarOrden({ numero, url: admin.page.url() });
+    panel.fijarPago(await admin.getIdDePago());
+    return numero;
+  } finally {
+    await admin.page.close();
+  }
+}
+
 /** Reembolso total desde el admin de Shopify (para los casos que parten de una orden ya reembolsada). */
 export async function reembolsarOrdenTotalmente(orders: ShopifyOrdersPage) {
   await orders.goto();
@@ -40,7 +76,7 @@ const SOLO_VALIDA_IMPORTE = /no puede superar el total pagado|monto mayor al tot
  *    reciente. No la modifican, asi que varios casos usan la misma.
  *  - E2E_08 y E2E_09 (despues de 5 min): una orden pagada en dias anteriores, la mas vieja de las que siguen dentro de
  *    los 14 dias. Ya paso la ventana de 5 minutos, asi que no hace falta pagar ni esperar. Cada caso gasta la suya.
- *  - E2E_07 y E2E_10 (dentro de 5 min): orden recien pagada.
+ *  - E2E_07 y E2E_10 (dentro de 5 min): orden recien pagada, sin esperar el "Confirmado" de Mach.
  *  - "ya reembolsada" / "nuevamente": ademas se reembolsa por completo.
  *  - Ventana de 14 dias: la busca el propio caso (una orden de mas de 15 dias).
  * Si no quedan ordenes de dias anteriores se crea una, y para E2E_08 y E2E_09 se espera REEMBOLSO_ESPERA_5MIN_S (300 s).
@@ -68,6 +104,12 @@ export async function prepararOrdenParaReembolso(orders: ShopifyOrdersPage, pane
       return;
     }
     console.log('[ordenes] No quedan ordenes pagadas de dias anteriores: se crea una nueva.');
+  }
+
+  if (!soloValida && !despuesDe5Min) {
+    testInfo.annotations.push({ type: 'orden', description: await crearOrdenRecienPagadaConMach(orders, panel) });
+    if (/ya reembolsada|nuevamente/i.test(titulo)) await reembolsarOrdenTotalmente(orders);
+    return;
   }
 
   await crearOrdenPagadaConMach(page, panel);
