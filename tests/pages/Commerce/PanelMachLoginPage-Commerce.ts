@@ -4,7 +4,6 @@ import { Page, Locator } from '@playwright/test';
  * Page object del login del Panel Mach staging (Commerce).
  * URL: https://pay-staging.somosmach.com/auth/sign-in
  *
- * Prioridad: data-test -> test-id -> id -> getByRole -> name
  * - La app (Angular Material) no expone data-test ni test-id.
  * - Ids descartados: mat-input-0 / mat-input-1 los genera Angular Material en
  *   runtime y dependen del orden de render.
@@ -32,7 +31,6 @@ export class PanelMachLoginPage {
 
     // getByRole: el <label for> le da el nombre accesible; exact evita choques con el texto de ayuda.
     this.emailInput = page.getByRole('textbox', { name: 'Ingresa tu correo', exact: true });
-    // getByRole: el input type=password conserva el nombre de su <label> "Contraseña".
     this.passwordInput = page.getByRole('textbox', { name: 'Contraseña', exact: true });
     this.iniciarSesionButton = page.getByRole('button', { name: 'Iniciar sesión', exact: true });
     this.olvideMiContrasenaButton = page.getByRole('button', { name: 'Olvidé mi contraseña', exact: true });

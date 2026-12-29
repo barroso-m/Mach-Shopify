@@ -17,9 +17,8 @@ export class MachHostedCheckoutPage {
   constructor(page: Page) {
     this.page = page;
 
-    // Leyenda de la pagina de pago por QR
     this.paymentPageTitle = page.getByText('Abre tu app y escanea el código QR');
-    // Boton Salir y volver a <comercio>: el nombre del comercio es dinamico, por eso regex. Tambien tiene el atributo appbacktocommerce
+    // El texto termina con el nombre del comercio, que cambia: por eso la regex.
     this.volverATiendaButton = page.getByRole('button', { name: /Salir y volver a/ });
   }
 

@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 
-dotenv.config({ path: path.resolve(process.cwd(), '.env'), quiet: true } as dotenv.DotenvConfigOptions);
+dotenv.config({ path: path.resolve(process.cwd(), '.env'), quiet: true });
 
 /**
  * Sube los casos automatizados a Zephyr (proyecto MS de Jira) y guarda en zephyr-casos.json qué clave de Zephyr
@@ -56,7 +56,7 @@ function leerCasos(): Caso[] {
       const titulo = sinEscapes(m[2]);
       const tc = /^\[(TC-\d+)\]:\s*/.exec(titulo);
       if (!tc) return;
-      const cuerpo = fuente.slice(m.index! + m[0].length, i + 1 < encontrados.length ? encontrados[i + 1].index : undefined);
+      const cuerpo = fuente.slice(m.index + m[0].length, i + 1 < encontrados.length ? encontrados[i + 1].index : undefined);
       const doc = m[1].replace(/^\s*\*\s?/gm, '').trim();
       const campo = (nombre: string) =>
         new RegExp(`${nombre}:\\s*([\\s\\S]*?)(?=\\n\\S+:|$)`).exec(doc)?.[1].replace(/\s+/g, ' ').trim() ?? '';

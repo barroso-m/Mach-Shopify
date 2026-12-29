@@ -58,7 +58,7 @@ async function main() {
   await browser.close();
 }
 
-main().catch((e) => {
+main().catch((e: Error) => {
   console.error(e.message);
   process.exit(1);
 });

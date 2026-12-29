@@ -5,14 +5,6 @@ import { MachHostedCheckoutPage } from '../../pages/Commerce/MachHostedCheckoutP
 import { PanelMachTransaccionesPage } from '../../pages/Commerce/PanelMachTransaccionesPage-Commerce';
 import { ShopifyOrdersPage } from '../../pages/Commerce/ShopifyOrdersPage-Commerce';
 
-/**
- * MA-05 · El comprador vuelve a la tienda antes de que Mach avise
- *
- * 2 caso(s) del modulo Pagos.
- *
- * Generado por Nexus QA a partir de los casos aprobados. Los locators de
- * los page objects estan como placeholder y hay que completarlos.
- */
 test.describe('MA-05 · El comprador vuelve a la tienda antes de que Mach avise', () => {
   let shopifyCheckoutPage: ShopifyCheckoutPage;
   let machHostedCheckoutPage: MachHostedCheckoutPage;

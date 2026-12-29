@@ -5,14 +5,6 @@ import { ShopifyCheckoutPage } from '../../pages/Commerce/ShopifyCheckoutPage-Co
 import { ShopifyPaymentsSettingsPage } from '../../pages/Commerce/ShopifyPaymentsSettingsPage-Commerce';
 import { reconectarTienda } from '../../helpers/onboarding';
 
-/**
- * MA-10 · Desinstalar y reinstalar la app
- *
- * 2 caso(s) del modulo Onboarding y desinstalación.
- *
- * Generado por Nexus QA a partir de los casos aprobados. Los locators de
- * los page objects estan como placeholder y hay que completarlos.
- */
 test.describe('MA-10 · Desinstalar y reinstalar la app', () => {
   let shopifyAppsPage: ShopifyAppsPage;
   let onboardingPage: OnboardingPage;
@@ -59,10 +51,10 @@ test.describe('MA-10 · Desinstalar y reinstalar la app', () => {
       await test.step('Desde el Dev Dashboard, volver a instalar la app Mach stage en la tienda y aceptar los permisos con "Install".', async () => {
         // Flujo real (2026-12-28): Configuración > Apps > Apps desinstaladas > mach-stage > Instalar > Instalar.
         await shopifyAppsPage.instalarDesdeDesinstaladas();
-        expect(
-          await onboardingPage.bienvenidaTitle.isVisible(),
+        await expect(
+          onboardingPage.bienvenidaTitle,
           'Desde el Dev Dashboard, volver a instalar la app Mach stage en la tienda y aceptar los permisos con "Install".',
-        ).toBe(true);
+        ).toBeVisible();
       });
       // La URL de la bienvenida se guarda para volver después del checkout.
       const urlOnboarding = onboardingPage.page.url();

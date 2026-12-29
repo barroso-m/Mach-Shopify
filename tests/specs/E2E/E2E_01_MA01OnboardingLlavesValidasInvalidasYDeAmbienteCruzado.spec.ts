@@ -6,10 +6,6 @@ import { ShopifyPaymentsSettingsPage } from '../../pages/Commerce/ShopifyPayment
 import { reconectarTienda } from '../../helpers/onboarding';
 
 /**
- * MA-01 · Onboarding: llaves válidas, inválidas y de ambiente cruzado
- *
- * 5 caso(s) del modulo Onboarding y desinstalación.
- *
  * Flujo real (verificado el 2026-12-28, confirmado por desarrollo): el onboarding solo aparece al instalar la app,
  * desde Configuración > Apps > Apps desinstaladas > mach-stage > Instalar. Abrir la app ya instalada no lleva al
  * onboarding. Por eso cada caso desinstala y reinstala mach-stage, que es una tienda COMPARTIDA: los casos 001 a 004

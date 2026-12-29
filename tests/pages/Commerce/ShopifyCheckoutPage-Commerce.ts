@@ -24,6 +24,9 @@ const COMPRADOR = {
 // Test Payment Gateway de Shopify: 1 simula una transaccion aprobada, 2 rechazada y 3 una falla del gateway.
 const TARJETA_DE_PRUEBA = { numero: '1', vencimiento: '12/30', cvv: '123', titular: 'QA Automation' };
 
+/** Lo que se lee del objeto global que Shopify deja en la pagina del producto. */
+type VentanaDeLaTienda = Window & { ShopifyAnalytics?: { meta?: { product?: { variants?: { id?: number }[] } } } };
+
 export class ShopifyCheckoutPage {
   readonly page: Page;
 
@@ -62,18 +65,15 @@ export class ShopifyCheckoutPage {
   constructor(page: Page) {
     this.page = page;
 
-    // Medio de pago Mach (radio)
     this.machPaymentOption = page.getByRole('radio', { name: 'MACHBANK de Bci stage' });
-    // Boton Pay now: el nombre lleva el monto (Pay now $869)
+    // El nombre lleva el monto (Pay now $869)
     this.payNowButton = page.getByRole('button', { name: /^Pay now/ });
-    // Medio de pago alternativo: Credit card (Test Payment Gateway)
     this.alternativePaymentOption = page.getByRole('radio', { name: 'Credit card' });
     // Completar la compra es el mismo boton Pay now
     this.completarCompraButton = page.getByRole('button', { name: /^Pay now/ });
     // Thank you page (tarjeta) o, al volver de Mach, el detalle del pedido en la cuenta del comprador (Order #1018 / Confirmed)
-    this.thankYouMessage = page.getByRole('heading', { name: /Thank you|Your order is confirmed|^Order #d+$/i }).first();
+    this.thankYouMessage = page.getByRole('heading', { name: /Thank you|Your order is confirmed|^Order #\d+$/i }).first();
 
-    // Contacto y entrega (verificados en dic 2026)
     this.emailInput = page.getByRole('textbox', { name: 'Email or mobile phone number' });
     // .first(): con facturacion distinta hay un segundo formulario con los mismos campos; el de entrega va primero
     this.firstNameInput = page.getByRole('textbox', { name: 'First name (optional)' }).first();
@@ -105,7 +105,7 @@ export class ShopifyCheckoutPage {
       // ShopifyAnalytics y el formulario se cargan despues del DOM: se espera a que alguno tenga el id.
       const leerVariante = () =>
         document.querySelector<HTMLInputElement>('form[action*="/cart/add"] [name="id"]')?.value ||
-        (window as any).ShopifyAnalytics?.meta?.product?.variants?.[0]?.id;
+        (window as VentanaDeLaTienda).ShopifyAnalytics?.meta?.product?.variants?.[0]?.id;
       await this.page.waitForFunction(leerVariante, undefined, { timeout: 20_000 }).catch(() => {});
       const variante = await this.page.evaluate(leerVariante);
       if (!variante) throw new Error(`No se encontro la variante del producto ${handle} en su pagina.`);

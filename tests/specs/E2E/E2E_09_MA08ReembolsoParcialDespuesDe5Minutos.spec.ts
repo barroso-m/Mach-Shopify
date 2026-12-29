@@ -4,15 +4,8 @@ import { test, expect } from '@playwright/test';
 import { PanelMachTransaccionesPage } from '../../pages/Commerce/PanelMachTransaccionesPage-Commerce';
 import { ShopifyOrdersPage } from '../../pages/Commerce/ShopifyOrdersPage-Commerce';
 
-/**
- * MA-08 · Reembolso parcial después de 5 minutos
- *
- * 5 caso(s) del modulo Reembolsos. (TC-005, reembolso sobre un pago COMPLETED aun no CONFIRMED, se quito: es un
- * estado transitorio de Mach que no se puede provocar ni mockear de forma confiable.)
- *
- * Generado por Nexus QA a partir de los casos aprobados. Los locators de
- * los page objects estan como placeholder y hay que completarlos.
- */
+// TC-005 (reembolso sobre un pago COMPLETED aún no CONFIRMED) se quitó: es un estado transitorio de Mach que no se puede
+// provocar ni simular de forma confiable.
 test.describe('MA-08 · Reembolso parcial después de 5 minutos', () => {
   let panelMachTransaccionesPage: PanelMachTransaccionesPage;
   let shopifyOrdersPage: ShopifyOrdersPage;

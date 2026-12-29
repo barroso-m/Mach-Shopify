@@ -72,7 +72,7 @@ export async function quitarEventosWebhookConector(page: Page, quitar: EventoWeb
   const originales = await webhooks.leerEventosActivos(URL_WEBHOOK_CONECTOR);
   // Si quedó un original de una corrida cortada, ese es el bueno (lo de ahora puede ser el estado editado).
   const aRestaurar: EventoWebhook[] = fs.existsSync(WEBHOOK_ORIGINAL)
-    ? JSON.parse(fs.readFileSync(WEBHOOK_ORIGINAL, 'utf8')).eventos
+    ? (JSON.parse(fs.readFileSync(WEBHOOK_ORIGINAL, 'utf8')) as { eventos: EventoWebhook[] }).eventos
     : originales;
   fs.writeFileSync(WEBHOOK_ORIGINAL, JSON.stringify({ url: URL_WEBHOOK_CONECTOR, eventos: aRestaurar }, null, 2));
   await webhooks.editarEventos(

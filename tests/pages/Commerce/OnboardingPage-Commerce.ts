@@ -17,8 +17,7 @@ import { Page, Locator } from '@playwright/test';
  *   3b. Éxito 'Conexión completada' (verificada el 2026-12-28): "Tu cuenta de MACH para Comercios ya está
  *       conectada...", con el botón 'Activar en Shopify'. El medio de pago todavía hay que activarlo en Shopify.
  *
- * Prioridad: data-test -> test-id -> id -> getByRole -> name. La página no tiene data-test ni test-id;
- * los campos tienen id propio.
+ * La página no tiene data-test ni test-id; los campos tienen id propio.
  */
 export class OnboardingPage {
   readonly page: Page;

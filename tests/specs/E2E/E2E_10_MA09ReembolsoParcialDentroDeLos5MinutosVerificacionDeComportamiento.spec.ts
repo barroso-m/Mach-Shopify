@@ -4,14 +4,6 @@ import { test, expect } from '@playwright/test';
 import { ShopifyOrdersPage } from '../../pages/Commerce/ShopifyOrdersPage-Commerce';
 import { PanelMachTransaccionesPage } from '../../pages/Commerce/PanelMachTransaccionesPage-Commerce';
 
-/**
- * MA-09 · Reembolso parcial dentro de los 5 minutos (verificación de comportamiento)
- *
- * 4 caso(s) del modulo Reembolsos.
- *
- * Generado por Nexus QA a partir de los casos aprobados. Los locators de
- * los page objects estan como placeholder y hay que completarlos.
- */
 test.describe('MA-09 · Reembolso parcial dentro de los 5 minutos (verificación de comportamiento)', () => {
   let shopifyOrdersPage: ShopifyOrdersPage;
   let panelMachTransaccionesPage: PanelMachTransaccionesPage;

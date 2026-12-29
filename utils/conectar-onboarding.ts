@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 
-dotenv.config({ path: path.resolve(process.cwd(), '.env'), quiet: true } as dotenv.DotenvConfigOptions);
+dotenv.config({ path: path.resolve(process.cwd(), '.env'), quiet: true });
 
 /**
  * Reconecta la app mach-stage a Mach en la tienda de staging (`npm run onboarding:conectar`).
@@ -49,9 +49,9 @@ function paso(texto: string) {
 function llaveVerificada(variable: keyof typeof LLAVES_STAGING): string {
   const valor = (process.env[variable] || '').trim();
   if (!valor) throw new Error(`Falta ${variable} en el .env.`);
-  let secretId = '';
+  let secretId: string | undefined;
   try {
-    secretId = JSON.parse(Buffer.from(valor.split('.')[1], 'base64url').toString()).businessSecretId;
+    secretId = (JSON.parse(Buffer.from(valor.split('.')[1], 'base64url').toString()) as { businessSecretId?: string }).businessSecretId;
   } catch {
     throw new Error(`${variable} no tiene el formato de una API Key de Mach.`);
   }

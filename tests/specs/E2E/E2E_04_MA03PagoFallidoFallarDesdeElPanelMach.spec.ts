@@ -4,14 +4,6 @@ import { ShopifyCheckoutPage } from '../../pages/Commerce/ShopifyCheckoutPage-Co
 import { MachHostedCheckoutPage } from '../../pages/Commerce/MachHostedCheckoutPage-Commerce';
 import { PanelMachTransaccionesPage } from '../../pages/Commerce/PanelMachTransaccionesPage-Commerce';
 
-/**
- * MA-03 · Pago fallido (fallar desde el Panel Mach)
- *
- * 3 caso(s) del modulo Pagos.
- *
- * Generado por Nexus QA a partir de los casos aprobados. Los locators de
- * los page objects estan como placeholder y hay que completarlos.
- */
 test.describe('MA-03 · Pago fallido (fallar desde el Panel Mach)', () => {
   let shopifyCheckoutPage: ShopifyCheckoutPage;
   let machHostedCheckoutPage: MachHostedCheckoutPage;

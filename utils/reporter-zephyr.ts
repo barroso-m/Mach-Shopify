@@ -71,7 +71,7 @@ export default class ReporterZephyr implements Reporter {
       console.log('[zephyr] No se publica en Zephyr (hace falta ZEPHYR_PUBLICAR=1 y ZEPHYR_AUTH_TOKEN).');
       return;
     }
-    const mapa: Record<string, string> = fs.existsSync(MAPA) ? JSON.parse(fs.readFileSync(MAPA, 'utf-8')) : {};
+    const mapa: Record<string, string> = fs.existsSync(MAPA) ? (JSON.parse(fs.readFileSync(MAPA, 'utf-8')) as Record<string, string>) : {};
     const sinClave: string[] = [];
     const ejecuciones: Ejecucion[] = [];
     for (const [codigo, { test, result }] of this.resultados) {

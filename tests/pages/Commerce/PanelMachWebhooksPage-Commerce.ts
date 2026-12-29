@@ -8,7 +8,6 @@ export type EventoWebhook =
  * Page object de PanelMachWebhooks (Commerce).
  * URL: https://pay-staging.somosmach.com/settings/developers/webhooks (Configuraciones > Para desarrolladores > Webhooks)
  *
- * Prioridad: data-test -> test-id -> id -> getByRole -> name
  * - La app (Angular Material) no expone data-test ni test-id, ni ids propios.
  * - Las tarjetas del listado no tienen rol: se toma el <div> de la tarjeta (borde inferior redondeado) que contiene
  *   la URL del webhook y su botón "Editar". Los eventos activos son los <div> chip dentro de la tarjeta.

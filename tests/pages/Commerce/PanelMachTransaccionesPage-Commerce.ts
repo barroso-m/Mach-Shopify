@@ -7,7 +7,6 @@ const ESTADOS_FINALES = /Confirmado|Reversado|Expirado|Fallido|COMPLETED|Rechaza
  * Page object de PanelMachTransacciones (Commerce).
  * URL: https://pay-staging.somosmach.com/payments (Historial de transacciones)
  *
- * Prioridad: data-test -> test-id -> id -> getByRole -> name
  * - La app (Angular Material) no expone data-test ni test-id.
  * - Ids descartados: mat-input-N, mat-select-N, mat-tab-link-N los genera Angular Material
  *   en runtime según el orden de render.
@@ -56,7 +55,6 @@ export class PanelMachTransaccionesPage {
     this.pageTitle = page.locator('app-payments-list-container').getByText('Historial de transacciones', { exact: true });
     // <app-test-mode-slider>: dos <span> "Productivo" / "Pruebas" sin rol; se clickea el texto.
     this.pruebasSwitch = page.locator('app-test-mode-slider').getByText('Pruebas', { exact: true });
-    // getByRole: el mat-icon "autorenew" es aria-hidden, el nombre accesible queda "Actualizar".
     this.actualizarButton = page.getByRole('button', { name: 'Actualizar', exact: true });
     this.completarPagosPendientesButton = page.getByRole('button', { name: 'Completar pagos pendientes', exact: true });
     this.fallarPagosPendientesButton = page.getByRole('button', { name: 'Fallar pagos pendientes', exact: true });
@@ -73,8 +71,6 @@ export class PanelMachTransaccionesPage {
     this.buscarIdInput = page.locator('input[formcontrolname="queryableId"]');
     // Detalle de pago (/payments/<id>): sección "Historial de devoluciones" (h4, sin rol heading accesible propio).
     this.historialDevolucionTitle = page.locator('app-payment-detail-container h4', { hasText: 'Historial de devoluciones' });
-    // Contenido que sigue al título. PENDIENTE de verificar con una devolución real: al 2026-11-26
-    // no había ninguna devolución en el sandbox, así que solo se pudo ver la sección vacía.
     this.historialDevolucionText = page.locator('app-payment-detail-container h4:has-text("Historial de devoluciones") ~ *');
   }
 
@@ -114,7 +110,7 @@ export class PanelMachTransaccionesPage {
     const id = this.idPago;
     const respuesta = this.page.waitForResponse((r) => new URL(r.url()).searchParams.get('queryable_id') === id, { timeout: 30_000 });
     await this.buscarIdInput.fill(id);
-    const { payments = [] } = await (await respuesta).json();
+    const { payments = [] } = (await (await respuesta).json()) as { payments?: unknown[] };
     if (payments.length !== 1) throw new Error(`El Panel Mach devolvio ${payments.length} pagos para el ID de pago ${id}; se esperaba 1.`);
     // Hasta que la tabla se redibuja quedan a la vista las filas anteriores: se espera a que quede solo la del pago.
     const filas = this.page.getByRole('row').filter({ has: this.page.locator('app-payment-status') });

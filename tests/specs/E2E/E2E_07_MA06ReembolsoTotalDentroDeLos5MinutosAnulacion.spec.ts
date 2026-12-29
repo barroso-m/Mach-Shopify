@@ -4,14 +4,6 @@ import { test, expect } from '@playwright/test';
 import { ShopifyOrdersPage } from '../../pages/Commerce/ShopifyOrdersPage-Commerce';
 import { PanelMachTransaccionesPage } from '../../pages/Commerce/PanelMachTransaccionesPage-Commerce';
 
-/**
- * MA-06 · Reembolso total dentro de los 5 minutos (anulación)
- *
- * 3 caso(s) del modulo Reembolsos.
- *
- * Generado por Nexus QA a partir de los casos aprobados. Los locators de
- * los page objects estan como placeholder y hay que completarlos.
- */
 test.describe('MA-06 · Reembolso total dentro de los 5 minutos (anulación)', () => {
   let shopifyOrdersPage: ShopifyOrdersPage;
   let panelMachTransaccionesPage: PanelMachTransaccionesPage;

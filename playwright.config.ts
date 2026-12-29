@@ -23,13 +23,10 @@ const CHROME = {
   launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH || undefined },
 };
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
 export default defineConfig({
   testDir: './tests',
   // Secuencial: en el Panel Mach, "Completar/Fallar pagos pendientes" afecta a TODAS las
-  // transacciones pendientes, así que dos tests en paralelo se pisarían los pagos (handoff, 4.3).
+  // transacciones pendientes, así que dos tests en paralelo se pisarían los pagos.
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   // En CI, un reintento para lo intermitente (anti-bot, demoras del webhook). Más reintentos alargan mucho la corrida:
@@ -47,8 +44,8 @@ export default defineConfig({
     ['junit', { outputFile: 'results.xml' }],
   ],
   use: {
-    // Sesión que genera el proyecto "setup" (tests/auth.setup.ts): login en Shopify con 2FA por TOTP
-    // y en el Panel Mach. Se reutiliza mientras siga viva.
+    // Sesión de Shopify, que genera `npm run auth:login`. El proyecto "setup" (tests/auth.setup.ts) comprueba que siga
+    // viva y le suma la del Panel Mach.
     storageState: STORAGE_STATE,
     trace: 'on-first-retry',
     // La captura del momento de la falla queda en el reporte HTML.
@@ -82,25 +79,5 @@ export default defineConfig({
       dependencies: AUTH_SETUP,
       use: { ...devices['Desktop Safari'] },
     },
-
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: { ...devices['Pixel 5'] },
-    // },
-    // {
-    //   name: 'Mobile Safari',
-    //   use: { ...devices['iPhone 12'] },
-    // },
-
-    /* Test against branded browsers. */
-    // {
-    //   name: 'Microsoft Edge',
-    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-    // },
-    // {
-    //   name: 'Google Chrome',
-    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    // },
   ],
 });

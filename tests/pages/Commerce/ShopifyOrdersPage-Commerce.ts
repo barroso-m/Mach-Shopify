@@ -37,24 +37,20 @@ export class ShopifyOrdersPage {
   constructor(page: Page) {
     this.page = page;
 
-    // Tabla del listado de Pedidos (es la unica de la pantalla)
     this.ordersTable = page.getByRole('table');
-    // Link del pedido mas reciente: el listado viene ordenado por fecha descendente y los specs siempre abren el ultimo. El nombre es el numero (#1014)
+    // El primero es el mas reciente: el listado viene ordenado por fecha descendente.
     this.orderLink = page
       .getByRole('table')
       .getByRole('link', { name: /^#\d+$/ })
       .first();
-    // Boton Reembolsar del encabezado del detalle del pedido
     this.reembolsarButton = page.getByRole('button', { name: 'Reembolsar', exact: true });
-    // Importe de reembolso manual (pantalla /orders/<id>/refund)
     this.montoReembolsoInput = page.getByRole('textbox', { name: 'Introduce el importe de reembolso manual' });
-    // Boton de confirmar: su nombre lleva el monto (Reembolsar $ 869) y queda deshabilitado con monto 0 o mayor al disponible
+    // El nombre lleva el monto (Reembolsar $ 869). Queda deshabilitado con monto 0 o mayor al disponible.
     this.confirmarReembolsoButton = page.getByRole('button', { name: /^Reembolsar [$]/ });
     // Primer badge del encabezado (slot accessory): estado de pago. El segundo es el de preparacion (No preparado). Su texto es Pagado, Pago pendiente, Reembolsado...
     this.paymentStatusText = page.locator('[slot="accessory"]').getByRole('img').first();
     // Entrada de la cronologia del pago (Se proceso un pago por 869 $ CLP en Mach stage). Carga ~5 s despues del resto; ademas hay entradas No se pudo procesar de intentos fallidos, por eso se filtra por Se proceso
     this.metodoPagoText = page.getByRole('button', { name: /Se procesó un pago por .* en Mach/ });
-    // Error de validacion bajo el campo de importe (No se puede reembolsar mas de $ 869)
     this.reembolsoErrorMessage = page.getByText(/No se puede reembolsar más de/);
   }
 
@@ -216,7 +212,7 @@ export class ShopifyOrdersPage {
     const fin = Date.now() + Number(process.env.REEMBOLSO_ESPERA_S || 120) * 1000;
     while (Date.now() < fin) {
       const estado = (await this.paymentStatusText.textContent({ timeout: 5000 }).catch(() => '')) ?? '';
-      if (estado && !/^s*Pagados*$/.test(estado)) return;
+      if (estado && !/^\s*Pagado\s*$/.test(estado)) return;
       await this.page.waitForTimeout(5000);
       await this.page.reload();
     }

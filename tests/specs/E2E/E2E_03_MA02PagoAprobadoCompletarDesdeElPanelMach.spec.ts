@@ -5,15 +5,7 @@ import { MachHostedCheckoutPage } from '../../pages/Commerce/MachHostedCheckoutP
 import { PanelMachTransaccionesPage } from '../../pages/Commerce/PanelMachTransaccionesPage-Commerce';
 import { ShopifyOrdersPage } from '../../pages/Commerce/ShopifyOrdersPage-Commerce';
 
-/**
- * MA-02 · Pago aprobado (completar desde el Panel Mach)
- *
- * 3 caso(s) del modulo Pagos. (TC-004, reenvio manual del webhook, se quito: es funcionalidad del Panel Mach,
- * fuera del alcance de la integracion Mach-Shopify.)
- *
- * Generado por Nexus QA a partir de los casos aprobados. Los locators de
- * los page objects estan como placeholder y hay que completarlos.
- */
+// TC-004 (reenvío manual del webhook) se quitó: es funcionalidad del Panel Mach, fuera del alcance de la integración.
 test.describe('MA-02 · Pago aprobado (completar desde el Panel Mach)', () => {
   let shopifyCheckoutPage: ShopifyCheckoutPage;
   let machHostedCheckoutPage: MachHostedCheckoutPage;

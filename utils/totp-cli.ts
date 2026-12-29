@@ -10,7 +10,7 @@ import path from 'node:path';
 import dotenv from 'dotenv';
 import { generarTotp, segundosRestantesTotp } from './totp.ts';
 
-dotenv.config({ path: path.resolve(process.cwd(), '.env'), quiet: true } as dotenv.DotenvConfigOptions);
+dotenv.config({ path: path.resolve(process.cwd(), '.env'), quiet: true });
 const variable = process.argv[2] || 'TOTP_SECRET_SHOPIFY';
 const secret = process.env[variable];
 if (!secret) {

@@ -249,7 +249,7 @@ async function main() {
   }
 }
 
-main().catch((e) => {
+main().catch((e: Error) => {
   console.error(`[auth] ${e.message}`);
   process.exit(1);
 });

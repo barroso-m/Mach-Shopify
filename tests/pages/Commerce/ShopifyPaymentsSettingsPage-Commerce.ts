@@ -27,15 +27,13 @@ export class ShopifyPaymentsSettingsPage {
   constructor(page: Page) {
     this.page = page;
 
-    // Titulo Pagos de Configuracion
     this.pageTitle = page.getByRole('heading', { name: 'Pagos', level: 1 });
-    // Proveedor Mach stage dentro de Proveedores de pagos adicionales. Es un button, no un link
+    // Es un button, no un link
     this.machPaymentMethodLink = page.getByRole('button', { name: 'Mach stage', exact: true });
     // Boton de la seccion Modo de prueba del proveedor: dice Activar si esta Instalada y Desactivar si ya esta activa (unico en la pantalla)
     this.modoDePruebaToggle = page.getByRole('button', { name: /^(Activar|Desactivar)$/ });
     // Activar: mismo boton que el anterior (ver cabecera); despues de pulsarlo pasa a llamarse Desactivar
     this.activarButton = page.getByRole('button', { name: 'Activar', exact: true });
-    // Indicador Activa junto al titulo del proveedor
     // Solo en el detalle del proveedor: en el listado de Pagos, Mach stage activo en prueba dice "Modo de prueba".
     this.machActivoMessage = page.getByText('Activa', { exact: true });
     this.modoDePruebaActivadoMessage = page.getByText('El modo de prueba está activado');

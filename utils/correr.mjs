@@ -223,7 +223,7 @@ async function revisarSesion() {
     if (login.codigo !== 0) {
       cortar(
         'No se pudo iniciar sesión en Shopify.',
-        'esperar unos minutos y correr: npm run auth:login. Si vuelve a fallar, ver "Paso 5" del README.',
+        'esperar unos minutos y correr: npm run auth:login. Si vuelve a fallar, ver "Login automático con 2FA" en el README.',
       );
     }
     r = await probar();

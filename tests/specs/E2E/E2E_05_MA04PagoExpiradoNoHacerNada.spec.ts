@@ -10,14 +10,6 @@ import { MachHostedCheckoutPage } from '../../pages/Commerce/MachHostedCheckoutP
 import { PanelMachTransaccionesPage } from '../../pages/Commerce/PanelMachTransaccionesPage-Commerce';
 import { ShopifyOrdersPage } from '../../pages/Commerce/ShopifyOrdersPage-Commerce';
 
-/**
- * MA-04 · Pago expirado (no hacer nada)
- *
- * 2 caso(s) del modulo Pagos.
- *
- * Generado por Nexus QA a partir de los casos aprobados. Los locators de
- * los page objects estan como placeholder y hay que completarlos.
- */
 test.describe('MA-04 · Pago expirado (no hacer nada)', () => {
   let shopifyCheckoutPage: ShopifyCheckoutPage;
   let machHostedCheckoutPage: MachHostedCheckoutPage;
